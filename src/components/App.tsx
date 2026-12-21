@@ -183,7 +183,7 @@ export default function App() {
     setCamera('starting');
     setTracked(0);
     try {
-      const stop = await followHead(`${window.location.origin}/facemesh/`, (r) => {
+      const stop = await followHead(`${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/facemesh/`, (r) => {
         if (attempt !== cameraTry.current) return;
         setCamera('on');
         setTracked(Math.round((r * 180) / Math.PI));
