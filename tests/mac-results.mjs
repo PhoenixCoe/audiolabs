@@ -17,12 +17,10 @@ const checks = [
   ['Coe hears the name it has to allow', asked.length >= 2 && asked.every((a) => a.origin === 'app://room')],
   ['asking for AirPods motion does not crash, and the page hears back', link.states.length > 0],
   ['the test tune opens with its 7 parts', screen.parts === 7],
-  // A test Mac may have no 3D graphics at all. Then the room cannot be judged here, only that the rest carries on.
-  screen.webgl ? ['the 3D room draws', screen.drawn] : ['without 3D graphics the parts still open', screen.parts === 7],
+  ['the 3D room draws', screen.drawn],
   ['the AirPods switch is there', screen.airpods],
   ['the Coe box shows the listens left', screen.coe === '6 listens left today'],
 ];
-if (!screen.webgl) console.log('::warning::This test Mac has no 3D graphics, so the 3D room was not checked.');
 let bad = 0;
 for (const [name, ok] of checks) { console.log(ok ? '  ok' : '  FAIL', name); if (!ok) bad++; }
 process.exit(bad ? 1 : 0);
