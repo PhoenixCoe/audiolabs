@@ -248,7 +248,7 @@ final class Room: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
 }
 
 /// The menus a Mac app is expected to have, so that Quit, Copy and Select All work.
-func menus() -> NSMenu {
+@MainActor func menus() -> NSMenu {
     let bar = NSMenu()
     func add(_ title: String, _ items: [(String, Selector?, String)]) {
         let holder = NSMenuItem()
@@ -267,9 +267,12 @@ func menus() -> NSMenu {
 }
 
 setbuf(stdout, nil)
-let app = NSApplication.shared
-let room = Room()
-app.delegate = room
-app.setActivationPolicy(.regular)
-app.mainMenu = menus()
-app.run()
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    let room = Room()
+    app.delegate = room
+    app.setActivationPolicy(.regular)
+    app.mainMenu = menus()
+    // The app only holds its delegate weakly, so it is kept alive here for as long as the app runs.
+    withExtendedLifetime(room) { app.run() }
+}
