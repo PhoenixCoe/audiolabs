@@ -1,0 +1,29 @@
+{
+  "name": "room",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/copy-facemesh.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/copy-facemesh.mjs",
+    "build": "next build",
+    "single": "node standalone/build.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/face_mesh": "0.4.1633559619",
+    "next": "15.5.31",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "@types/react": "19.1.10",
+    "@types/react-dom": "19.1.7",
+    "@types/three": "0.180.0",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  }
+}

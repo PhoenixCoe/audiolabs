@@ -1,0 +1,35 @@
+// A full-length song: how long it takes to open, how long the screen is stuck, and how much memory it holds.
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const folder = process.argv[2];
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+await page.addInitScript(() => {
+  window.__long = [];
+  new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push(e.duration))).observe({ entryTypes: ['longtask'] });
+});
+await page.goto(`file://${process.cwd()}/dist/room.html`);
+const memory = () => execSync("ps -eo rss,args | grep -E '[-]-type=(renderer|utility)' | awk '{s+=$1} END {print int(s/1024)}'").toString().trim();
+await page.waitForTimeout(1500);
+const before = memory();
+await page.evaluate(() => { window.__long = []; });
+const start = Date.now();
+await page.locator('input[type=file]').setInputFiles(readdirSync(folder).filter((f) => f.endsWith('.wav')).map((f) => `${folder}/${f}`));
+await page.locator('.play').waitFor({ timeout: 200000 });
+const took = (Date.now() - start) / 1000;
+const stuck = await page.evaluate(() => window.__long);
+await page.waitForTimeout(4000);
+const cdp = await page.context().newCDPSession(page);
+const settle = async () => { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); await page.waitForTimeout(3000); return memory(); };
+console.log('after tidying up:', await settle(), 'MB');
+console.log(`opened in ${took.toFixed(1)} s | longest freeze ${Math.round(Math.max(0, ...stuck))} ms | memory before ${before} MB, after ${memory()} MB`);
+await page.locator('.play').click();
+await page.waitForTimeout(5000);
+console.log('clock after 5 s of play:', await page.locator('.clock').innerText(), '| memory', memory(), 'MB');
+const seek = page.getByRole('slider', { name: 'Place in the song' });
+const t0 = Date.now();
+await seek.fill('180'); await seek.dispatchEvent('keyup');
+console.log(`skip to 3:00 took ${Date.now() - t0} ms ->`, await page.locator('.clock').innerText());
+await browser.close();

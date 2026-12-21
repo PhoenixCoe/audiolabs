@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+dist/
+shots/
+public/facemesh/
+*.tsbuildinfo
+.DS_Store
+
+# songs never go in the repo
+*.mp3
+*.wav
+*.flac
+*.m4a
+separated/
