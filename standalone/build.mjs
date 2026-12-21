@@ -1,4 +1,4 @@
-/** Packs the whole app into one HTML file with fonts inside: dist/room.html to open, docs/index.html for GitHub Pages. No camera in this version. */
+/** Packs the whole app into one HTML file with fonts inside: dist/room.html to open, index.html for GitHub Pages. No camera in this version. */
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -35,10 +35,10 @@ const html = `<!DOCTYPE html>
 </body>
 </html>
 `;
-for (const [dir, name] of [['dist', 'room.html'], ['docs', 'index.html']]) {
-  await mkdir(new URL(`../${dir}/`, import.meta.url), { recursive: true });
-  await writeFile(new URL(`../${dir}/${name}`, import.meta.url), html);
-}
-// GitHub Pages must serve the folder as it is, without running it through Jekyll.
-await writeFile(new URL('../docs/.nojekyll', import.meta.url), '');
-console.log(`dist/room.html and docs/index.html ${(html.length / 1024).toFixed(0)} KB`);
+await mkdir(new URL('../dist/', import.meta.url), { recursive: true });
+await writeFile(new URL('../dist/room.html', import.meta.url), html);
+// The copy at the top of the repo is the website when Pages is set to "Deploy from a branch".
+await writeFile(new URL('../index.html', import.meta.url), html);
+// GitHub Pages must serve the files as they are, without running them through Jekyll.
+await writeFile(new URL('../.nojekyll', import.meta.url), '');
+console.log(`dist/room.html and index.html ${(html.length / 1024).toFixed(0)} KB`);
