@@ -31,11 +31,12 @@ jobs:
       - name: Take a picture of the app
         run: |
           ROOM_COE_CONFIG=http://127.0.0.1:8765/coe-config.json mac/build/Room.app/Contents/MacOS/Room --snapshot "$PWD/dist/room-mac.png"
+      # Each is one file, uploaded as it is, so a download needs unzipping only once.
       - uses: actions/upload-artifact@v7
         with:
-          name: Room-mac
           path: mac/build/Room-mac.zip
+          archive: false
       - uses: actions/upload-artifact@v7
         with:
-          name: Room-mac-picture
           path: dist/room-mac.png
+          archive: false

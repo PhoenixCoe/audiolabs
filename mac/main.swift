@@ -227,18 +227,31 @@ final class Room: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
             return JSON.stringify({ page: location.href, me, hear, states });
             """)
         print("LINK \(link as? String ?? "null")")
+        // Then the screen itself, with the test tune open.
+        let screen = try await script(openTune + """
+            const text = (s) => document.querySelector(s)?.textContent ?? '';
+            return JSON.stringify({
+              parts: document.querySelectorAll('.part').length,
+              drawn: !!document.querySelector('canvas') && !document.body.textContent.includes('cannot draw'),
+              airpods: !!document.querySelector('[aria-labelledby="air"]'),
+              coe: text('.coe-box [role="status"]'),
+            })
+            """)
+        print("SCREEN \(screen as? String ?? "null")")
     }
+
+    private let openTune = """
+        const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+        await wait(500);
+        [...document.querySelectorAll('button')].find((b) => b.textContent === 'Try a test tune').click();
+        for (let i = 0; i < 300 && !document.querySelector('.transport'); i++) await wait(200);
+        await wait(2000);
+
+        """
 
     /// Takes a picture of the running app with the test tune open.
     private func snapshot(to path: String) async throws {
-        _ = try await script("""
-            const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-            await wait(500);
-            [...document.querySelectorAll('button')].find((b) => b.textContent === 'Try a test tune').click();
-            for (let i = 0; i < 300 && !document.querySelector('.transport'); i++) await wait(200);
-            await wait(2000);
-            return true
-            """)
+        _ = try await script(openTune + "return true")
         let image = try await web.takeSnapshot(configuration: nil)
         guard let tiff = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff),
               let png = bitmap.representation(using: .png, properties: [:])
