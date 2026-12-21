@@ -16,9 +16,12 @@ const breathe = () => new Promise<void>((r) => {
   channel.port2.postMessage(null);
 });
 
-async function build(ctx: BaseAudioContext, file: string, input: Float32Array[], rate: number, index: number) {
+/** A whole song on its own stands as wide as a pair of speakers, so its own left and right stay clear. */
+const WHOLE_WIDTH = 3;
+
+async function build(ctx: BaseAudioContext, file: string, input: Float32Array[], rate: number, index: number, whole = false) {
   const { role, label } = roleFromName(file);
-  const width = input.length > 1 ? WIDTHS[role] ?? 0 : 0;
+  const width = input.length > 1 ? (whole ? WHOLE_WIDTH : WIDTHS[role] ?? 0) : 0;
   const steps = preparing(input, rate, width > 0, (length, r) => ctx.createBuffer(1, length, r));
   let step = steps.next();
   for (let last = performance.now(); !step.done; step = steps.next()) {
@@ -54,7 +57,7 @@ export async function loadFiles(ctx: BaseAudioContext, files: File[], onProgress
     try {
       const audio = await ctx.decodeAudioData(await files[i].arrayBuffer());
       const input = Array.from({ length: Math.min(2, audio.numberOfChannels) }, (_, c) => audio.getChannelData(c));
-      const { part, empty } = await build(ctx, files[i].name, input, audio.sampleRate, i);
+      const { part, empty } = await build(ctx, files[i].name, input, audio.sampleRate, i, files.length === 1);
       if (empty) out.silent.push(files[i].name);
       else out.parts.push(part);
     } catch {

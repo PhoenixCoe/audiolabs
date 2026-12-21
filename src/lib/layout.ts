@@ -11,14 +11,14 @@ const v = (x: number, y: number, z: number): Vec => ({ x, y, z });
 /** Where each kind of part stands. The lead, bass and kick stay near the front-to-back centre line. */
 const SLOTS: Record<Seat, Record<Role, Vec>> = {
   band: {
-    vocal: v(0, 1.5, -2.4), bass: v(1.5, 1.0, -2.5), guitar: v(-2.3, 1.2, -1.4), piano: v(3.0, 1.0, 0.0),
+    vocal: v(0, 1.5, -1.6), bass: v(1.5, 1.0, -2.5), guitar: v(-2.3, 1.2, -1.4), piano: v(3.0, 1.0, 0.0),
     drums: v(0, 0.9, 3.4), other: v(-3.3, 1.3, 0.8), backing: v(-1.5, 1.6, -3.5), kick: v(0, 0.5, 3.4),
     snare: v(1.3, 0.9, 3.2), toms: v(-1.3, 0.9, 3.4), hats: v(2.4, 1.1, 2.4), cymbals: v(-2.5, 1.5, 3.4),
     percussion: v(-2.7, 1.1, 2.1), keys: v(-3.6, 1.1, -0.8), strings: v(3.2, 1.2, 3.5), brass: v(3.0, 1.5, -3.2),
     wind: v(-3.2, 1.4, -2.9), pads: v(3.9, 1.9, 1.7),
   },
   front: {
-    vocal: v(0, 1.5, -0.4), drums: v(0, 0.9, -2.7), bass: v(1.85, 1.0, -1.1), guitar: v(-2.2, 1.2, -0.5),
+    vocal: v(0, 1.5, 0.4), drums: v(0, 0.9, -2.7), bass: v(1.85, 1.0, -1.1), guitar: v(-2.2, 1.2, -0.5),
     piano: v(2.8, 1.0, -0.4), keys: v(-3.3, 1.1, -1.6), other: v(-1.5, 1.3, -1.8), backing: v(1.3, 1.6, -3.9),
     kick: v(0, 0.5, -2.7), snare: v(1.2, 0.9, -2.7), toms: v(-1.2, 0.9, -3.1), hats: v(2.3, 1.1, -2.9),
     cymbals: v(-2.4, 1.5, -3.2), percussion: v(-3.3, 1.1, -3.0), strings: v(3.7, 1.4, -2.3),

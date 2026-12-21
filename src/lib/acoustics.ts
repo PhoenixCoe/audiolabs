@@ -28,12 +28,13 @@ export interface Image { pos: Vec; strength: number }
 
 /** First echoes: the part mirrored in the four walls and the ceiling. The floor adds little you can hear, so it is left out. */
 export function images(p: Vec): Image[] {
+  // Kept quiet: louder echoes smear the sound and make it feel far off.
   return [
-    { pos: { x: 2 * ROOM.x0 - p.x, y: p.y, z: p.z }, strength: 0.55 },
-    { pos: { x: 2 * ROOM.x1 - p.x, y: p.y, z: p.z }, strength: 0.55 },
-    { pos: { x: p.x, y: p.y, z: 2 * ROOM.z0 - p.z }, strength: 0.55 },
-    { pos: { x: p.x, y: p.y, z: 2 * ROOM.z1 - p.z }, strength: 0.55 },
-    { pos: { x: p.x, y: 2 * ROOM.h - p.y, z: p.z }, strength: 0.4 },
+    { pos: { x: 2 * ROOM.x0 - p.x, y: p.y, z: p.z }, strength: 0.22 },
+    { pos: { x: 2 * ROOM.x1 - p.x, y: p.y, z: p.z }, strength: 0.22 },
+    { pos: { x: p.x, y: p.y, z: 2 * ROOM.z0 - p.z }, strength: 0.22 },
+    { pos: { x: p.x, y: p.y, z: 2 * ROOM.z1 - p.z }, strength: 0.22 },
+    { pos: { x: p.x, y: 2 * ROOM.h - p.y, z: p.z }, strength: 0.14 },
   ];
 }
 

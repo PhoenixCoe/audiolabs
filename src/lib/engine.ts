@@ -1,7 +1,14 @@
 import type { Clip, Vec } from './types';
+import { singing, type Mix } from './priority';
+import { ENVELOPE_RATE } from './analyse';
 import { SPEAKERS, SPEED_OF_SOUND, airCutoff, dist, distanceGain, headward, images, speakerGains } from './acoustics';
 
-export interface EnginePart { id: string; channels: Clip[][]; width: number; pos: Vec; duration: number }
+export interface EnginePart {
+  id: string; channels: Clip[][]; width: number; pos: Vec; duration: number;
+  /** Left out, the part plays as it is. */
+  mix?: Mix;
+  envelope?: Float32Array;
+}
 
 const FADE = 0.06;
 const TURN = 0.025;
@@ -72,7 +79,7 @@ class Spread {
   }
 }
 
-interface Voice { input: GainNode; level: GainNode; air: BiquadFilterNode; spread: Spread; live: AudioBufferSourceNode[] }
+interface Voice { input: GainNode; level: GainNode; air: BiquadFilterNode; spread: Spread; live: AudioBufferSourceNode[]; duck: GainNode | null }
 /** One echo off one surface. */
 /** `rise` fades it in and `fall` fades it out, each booked once. A fade is never cut short and restarted, which ticks. */
 interface Echo { delay: DelayNode; rise: GainNode; fall: GainNode; spread: Spread; from: Vec }
@@ -92,6 +99,7 @@ export class Engine {
   private roomSend: GainNode;
   private speakers: PannerNode[];
   private parts = new Map<string, Part>();
+  private lead: Float32Array | null = null;
   private pos: Vec = { x: 0, y: 1.6, z: 0 };
   private yaw = 0;
   private startedAt = 0;
@@ -115,16 +123,30 @@ export class Engine {
     limiter.release.value = 0.15;
     limiter.connect(ceiling);
     this.master = ctx.createGain();
-    this.master.gain.value = 0.6;
+    this.master.gain.value = 0.72;
     this.master.connect(limiter);
 
     const room = ctx.createConvolver();
     room.normalize = false;
     room.buffer = roomTail(ctx);
     this.roomSend = ctx.createGain();
-    this.roomSend.gain.value = 0.2;
+    this.roomSend.gain.value = 0.09;
     this.roomSend.connect(room);
     room.connect(this.master);
+
+    // The browser's 3D effect dulls the treble and swells the low end. These two put most of that back.
+    const warmth = ctx.createBiquadFilter();
+    warmth.type = 'peaking';
+    warmth.frequency.value = 185;
+    warmth.Q.value = 0.7;
+    warmth.gain.value = -6.5;
+    const clarity = ctx.createBiquadFilter();
+    clarity.type = 'peaking';
+    clarity.frequency.value = 8600;
+    clarity.Q.value = 1.2;
+    clarity.gain.value = 8;
+    warmth.connect(clarity);
+    clarity.connect(this.master);
 
     // The fixed directions. The browser's listener is left alone: turning your head is done in our own sums.
     this.speakers = SPEAKERS.map((d) => {
@@ -137,7 +159,7 @@ export class Engine {
         p.positionY.value = d.y * 2;
         p.positionZ.value = d.z * 2;
       } else p.setPosition(d.x * 2, d.y * 2, d.z * 2);
-      p.connect(this.master);
+      p.connect(warmth);
       return p;
     });
   }
@@ -176,6 +198,7 @@ export class Engine {
     }
     this.parts.clear();
     this.duration = specs.reduce((m, s) => Math.max(m, s.duration), 0);
+    this.lead = singing(specs.flatMap((s) => (s.mix?.lead && s.envelope ? [s.envelope] : [])));
     const ctx = this.ctx;
     for (const spec of specs) {
       const sum = ctx.createGain();
@@ -195,10 +218,10 @@ export class Engine {
         input.connect(level);
         level.connect(air);
         input.connect(sum);
-        return { input, level, air, spread: new Spread(ctx, air, this.speakers), live: [] };
+        return { input, level, air, spread: new Spread(ctx, air, this.speakers), live: [], duck: null };
       });
       // Two sides of a wide part are added together for the echoes, so turn that sum down.
-      sum.gain.value = spec.channels.length > 1 ? 0.6 : 1;
+      sum.gain.value = (spec.channels.length > 1 ? 0.6 : 1) * (spec.mix?.room ?? 1) * (spec.mix?.gain ?? 1);
       const part: Part = {
         spec: { ...spec, pos: { ...spec.pos } }, voices, sum, soften,
         // In a crowded room the ceiling echo cannot be picked out, so it is dropped to save work.
@@ -232,7 +255,7 @@ export class Engine {
       const p = { x: pos.x + (-dz / len) * side, y: pos.y, z: pos.z + (dx / len) * side };
       const d = dist(p, this.pos);
       voice.spread.set(speakerGains(headward({ x: p.x - this.pos.x, y: p.y - this.pos.y, z: p.z - this.pos.z }, this.yaw)));
-      this.glide(voice.level.gain, distanceGain(d));
+      this.glide(voice.level.gain, distanceGain(d) * (part.spec.mix?.gain ?? 1));
       this.glide(voice.air.frequency, airCutoff(d));
     });
   }
@@ -310,12 +333,21 @@ export class Engine {
     const start = this.ctx.currentTime + 0.08;
     const from = this.offset;
     for (const part of this.parts.values()) {
+      const duck = part.spec.mix?.duck ?? 0;
+      // While the lead sings, the others step down. The whole song is already known, so it is booked in advance.
+      const curve = duck && this.lead ? this.lead.slice(Math.floor(from * ENVELOPE_RATE)).map((on) => 1 - duck * on) : null;
       part.voices.forEach((voice, i) => {
+        if (curve && curve.length > 1) {
+          voice.duck = this.ctx.createGain();
+          voice.duck.gain.value = curve[0];
+          voice.duck.gain.setValueCurveAtTime(curve, start, (curve.length - 1) / ENVELOPE_RATE);
+          voice.duck.connect(voice.input);
+        }
         for (const clip of part.spec.channels[i]) {
           if (clip.start + clip.buffer.duration <= from) continue;
           const source = this.ctx.createBufferSource();
           source.buffer = clip.buffer;
-          source.connect(voice.input);
+          source.connect(voice.duck ?? voice.input);
           source.start(start + Math.max(0, clip.start - from), Math.max(0, from - clip.start));
           voice.live.push(source);
         }
@@ -353,6 +385,8 @@ export class Engine {
           s.disconnect();
         }
         voice.live = [];
+        voice.duck?.disconnect();
+        voice.duck = null;
       }
     }
   }
@@ -388,7 +422,7 @@ function softCeiling() {
 /** The room's soft tail: fading noise, different in each ear, made once. */
 function roomTail(ctx: BaseAudioContext): AudioBuffer {
   const rate = ctx.sampleRate;
-  const length = Math.round(rate * 0.9);
+  const length = Math.round(rate * 0.7);
   const buffer = ctx.createBuffer(2, length, rate);
   const pre = Math.round(rate * 0.025);
   let seed = 7;
@@ -398,7 +432,7 @@ function roomTail(ctx: BaseAudioContext): AudioBuffer {
     let smooth = 0, energy = 0;
     for (let i = pre; i < length; i++) {
       smooth += 0.45 * (random() - smooth);
-      data[i] = smooth * Math.exp(-(i - pre) / (rate * 0.13));
+      data[i] = smooth * Math.exp(-(i - pre) / (rate * 0.1));
       energy += data[i] * data[i];
     }
     const k = 1 / Math.sqrt(energy);

@@ -8,6 +8,7 @@ import { ENVELOPE_RATE } from '../lib/analyse';
 import { followHead } from '../lib/headtrack';
 import { SEATS, place } from '../lib/layout';
 import { filesFromDrop, isAudio, loadDemo, loadFiles } from '../lib/load';
+import { mixFor } from '../lib/priority';
 import type { PartData, Seat, Vec } from '../lib/types';
 
 const HEAD_TRACKING = process.env.NEXT_PUBLIC_HEAD_TRACKING !== '0';
@@ -89,7 +90,7 @@ export default function App() {
       envelopes.current = new Map(result.parts.map((p) => [p.id, p.envelope]));
       engine.setParts([]);
       engine.setListener(SEATS[now.seat], now.yaw);
-      engine.setParts(result.parts.map((p) => ({ id: p.id, channels: p.channels, width: p.width, duration: p.duration, pos: next[now.seat][p.id] })));
+      engine.setParts(result.parts.map((p) => ({ id: p.id, channels: p.channels, width: p.width, duration: p.duration, envelope: p.envelope, mix: mixFor(p.role, result.parts.length), pos: next[now.seat][p.id] })));
       setParts(result.parts);
       setPlaces(next);
       setTime(0);
