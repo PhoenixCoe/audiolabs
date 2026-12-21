@@ -233,6 +233,7 @@ final class Room: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
             return JSON.stringify({
               parts: document.querySelectorAll('.part').length,
               drawn: !!document.querySelector('canvas') && !document.body.textContent.includes('cannot draw'),
+              webgl: !!document.createElement('canvas').getContext('webgl2'),
               airpods: !!document.querySelector('[aria-labelledby="air"]'),
               coe: text('.coe-box [role="status"]'),
             })
