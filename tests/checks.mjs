@@ -1,0 +1,21 @@
+/** What the sound has to get right, whichever engine measured it. */
+export function soundChecks(r) {
+  return [
+    ['a part on your left is louder in the left ear', r.left.l - r.left.r > 4],
+    ['a part on your right is louder in the right ear', r.right.r - r.right.l > 4],
+    ['straight ahead reaches both ears evenly', Math.abs(r.ahead.l - r.ahead.r) < 1.5],
+    ['behind sounds different from ahead', Math.abs(r.ahead.bl - r.behind.bl) / r.ahead.bl > 0.05],
+    ['turn right and what was ahead moves to your left ear', r.aheadTurnedRight.l - r.aheadTurnedRight.r > 4],
+    ['far is quieter than near', r.near.l - r.far.l > 2.5],
+    ['cut silence does not move the timing (within 1 ms)', Math.abs(r.clickCut - r.clickWhole) < 0.001],
+    ['skipping lands on the right moment (within 1 ms)', Math.abs(r.clickSeek - r.clickCut) < 0.001],
+    ['moving a part while it plays does not click', r.moveClick < 3],
+    ['turning your head while it plays does not click', r.turnClick < 3],
+    // Only measured where the run could record live sound.
+    ...(r.live ? [['dragging and turning on a live clock does not tick', r.live.worst < 3 && r.live.seconds > 3]] : []),
+    ['16 loud parts do not clip', r.peak <= 1],
+    // Below 1 would stutter. Three times over leaves room for a slow computer doing other things.
+    [`a 16 part song has at least 3 times the speed it needs (${(20 / r.busySeconds).toFixed(1)} times)`, 20 / r.busySeconds > 3],
+    [`a 6 part song has at least 5 times the speed it needs (${(20 / r.usualSeconds).toFixed(1)} times)`, 20 / r.usualSeconds > 5],
+  ];
+}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import RoomView from './RoomView';
+import CoeBox from './CoeBox';
 import { Engine } from '../lib/engine';
 import { dist, inRoom } from '../lib/acoustics';
 import { ENVELOPE_RATE } from '../lib/analyse';
@@ -9,7 +10,8 @@ import { followHead } from '../lib/headtrack';
 import { SEATS, place } from '../lib/layout';
 import { filesFromDrop, isAudio, loadDemo, loadFiles } from '../lib/load';
 import { mixFor } from '../lib/priority';
-import type { PartData, Seat, Vec } from '../lib/types';
+import { macBridge, type AirState, type Bridge } from '../lib/mac';
+import type { PartData, Role, Seat, Vec } from '../lib/types';
 
 const HEAD_TRACKING = process.env.NEXT_PUBLIC_HEAD_TRACKING !== '0';
 type Places = Record<Seat, Record<string, Vec>>;
@@ -42,6 +44,10 @@ export default function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
   const [over, setOver] = useState(false);
+  const [bridge, setBridge] = useState<Bridge | null>(null);
+  const [air, setAir] = useState<AirState>('off');
+  const [airYaw, setAirYaw] = useState(0);
+  const airWanted = useRef(false);
 
   const audio = useRef<{ ctx: AudioContext; engine: Engine } | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -50,7 +56,7 @@ export default function App() {
   const busy = useRef(false);
   const envelopes = useRef(new Map<string, Float32Array>());
 
-  const yawDeg = camera === 'on' ? tracked : slider;
+  const yawDeg = camera === 'on' ? tracked : air === 'on' ? airYaw : slider;
   const yaw = (yawDeg * Math.PI) / 180;
   const current = useRef({ seat, yaw, places });
   current.current = { seat, yaw, places };
@@ -107,6 +113,54 @@ export default function App() {
     } finally {
       busy.current = false;
     }
+  };
+
+  // In the Mac app, AirPods say which way your head is turned.
+  useEffect(() => {
+    const found = macBridge();
+    if (!found) return;
+    setBridge(found);
+    const news = (e: Event) => {
+      const { state, yaw: turned } = (e as CustomEvent<{ state: AirState; yaw: number }>).detail;
+      if (!airWanted.current) return;
+      setAir(state);
+      if (state === 'on') setAirYaw(Math.round((turned * 180) / Math.PI));
+      if (state === 'denied') airWanted.current = false;
+    };
+    window.addEventListener('room-head', news);
+    return () => window.removeEventListener('room-head', news);
+  }, []);
+
+  const following = air === 'waiting' || air === 'on';
+  const switchAir = () => {
+    if (!bridge) return;
+    airWanted.current = !following;
+    setAir(following ? 'off' : 'waiting');
+    setAirYaw(0);
+    void bridge.postMessage({ do: following ? 'headStop' : 'headStart' });
+  };
+
+  // Read through a ref, because Coe answers long after the button was pressed, sometimes after another song is open.
+  const loaded = useRef(parts);
+  loaded.current = parts;
+
+  /** Coe has said what a part is, so it takes that kind of place and mix. */
+  const named = (part: PartData, role: Role, name: string) => {
+    const list = loaded.current;
+    if (!list.includes(part)) return;
+    const id = part.id;
+    const taken = list.filter((p) => p.id !== id && p.name.replace(/ \d+$/, '') === name).length;
+    const next = list.map((p) => (p === part ? { ...p, role, name: taken ? `${name} ${taken + 1}` : name } : p));
+    loaded.current = next;
+    const engine = audio.current?.engine;
+    const playingNow = engine?.playing ?? false;
+    if (playingNow) engine?.pause();
+    engine?.setPartMix(id, mixFor(role, next.length));
+    const band = place(next, 'band').get(id)!, front = place(next, 'front').get(id)!;
+    engine?.setPartPosition(id, current.current.seat === 'band' ? band : front);
+    if (playingNow) engine?.play();
+    setParts(next);
+    setPlaces((old) => ({ band: { ...old.band, [id]: band }, front: { ...old.front, [id]: front } }));
   };
 
   // Turning your head, or changing seat, moves your ears.
@@ -318,22 +372,33 @@ export default function App() {
                     <button key={id} type="button" role="radio" aria-checked={seat === id} tabIndex={seat === id ? 0 : -1} onClick={() => setSeat(id)}>{name}</button>
                   ))}
                 </div>
-                <label className="turn" htmlFor="turn"><span>Head turn</span><output>{camera === 'starting' ? 'Starting camera' : camera === 'looking' ? 'Looking for you' : turnWords(yawDeg)}</output></label>
+                <label className="turn" htmlFor="turn"><span>Head turn</span><output>{camera === 'starting' ? 'Starting camera' : camera === 'looking' ? 'Looking for you' : air === 'waiting' ? 'Waiting for AirPods' : turnWords(yawDeg)}</output></label>
                 <input
-                  id="turn" type="range" className="sld-in" min={-180} max={180} step={5} value={camera === 'on' ? tracked : slider}
-                  disabled={camera !== 'off'} aria-valuetext={turnWords(yawDeg)}
+                  id="turn" type="range" className="sld-in" min={-180} max={180} step={5} value={camera === 'on' ? tracked : air === 'on' ? airYaw : slider}
+                  disabled={camera !== 'off' || following} aria-valuetext={turnWords(yawDeg)}
                   style={{ '--f': (yawDeg + 180) / 360 } as React.CSSProperties}
                   onChange={(e) => setSlider(Number(e.target.value))}
                 />
-                {HEAD_TRACKING && (
+                {bridge && (
+                  <div className="swt">
+                    <span><span className="swt-l" id="air">Follow my AirPods</span><span className="swt-h">AirPods Pro, 3, 4 or Max</span></span>
+                    <button type="button" className="swt-b" role="switch" aria-checked={following} aria-labelledby="air" onClick={switchAir}><i /></button>
+                  </div>
+                )}
+                {air === 'waiting' && <p className="hint plain">Wear them and pick them for sound. No app should be using their microphone.</p>}
+                {air === 'on' && <button type="button" className="btn small" onClick={() => void bridge?.postMessage({ do: 'front' })}>This is front</button>}
+                {air === 'denied' && <p className="hint plain">Allow Room under Privacy &amp; Security, Motion &amp; Fitness.</p>}
+                {HEAD_TRACKING && !bridge && (
                   <div className="swt">
                     <span><span className="swt-l" id="cam">Follow my head</span><span className="swt-h">Uses your camera</span></span>
                     <button type="button" className="swt-b" role="switch" aria-checked={camera !== 'off'} aria-labelledby="cam" onClick={() => void switchCamera()}><i /></button>
                   </div>
                 )}
-                {HEAD_TRACKING && camera !== 'off' && <p className="hint plain">Look at the screen as it starts. The picture stays on this computer.</p>}
+                {HEAD_TRACKING && !bridge && camera !== 'off' && <p className="hint plain">Look at the screen as it starts. The picture stays on this computer.</p>}
               </div>
             </section>
+
+            {bridge && <CoeBox bridge={bridge} parts={parts} onNamed={named} />}
           </aside>
         )}
       </main>

@@ -57,7 +57,10 @@ html,body{height:100%}
 .hint{flex:none;padding:6px 14px;font-size:.9rem;line-height:1.4}
 .hint.plain{padding:0}
 
-.you-box{flex:none}
+.you-box,.coe-box{flex:none}
+.coe-name{display:inline-flex;align-items:center;gap:9px}
+.coe-mark{width:22px;height:22px}
+.pad .btn.small{align-self:flex-start}
 .pad{display:flex;flex-direction:column;gap:10px;padding:12px 14px 14px}
 .seg{width:100%}
 .seg button{flex:1}

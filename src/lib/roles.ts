@@ -39,6 +39,7 @@ export function roleFromName(file: string): { role: Role; label: string; known: 
   if (/no[ _-]?vocals?/.test(text)) return found('other', 'Music');
   if (/back(ing)?[ _-]?vocals?|vocals?[ _-]?back(ing)?/.test(text)) return found('backing');
   if (/bass[ _-]?drum/.test(text)) return found('kick');
+  if (/bass[ _-]?(guitar|gtr)/.test(text)) return found('bass');
   const lead = /lead[ _-]?(guitar|gtr)/.test(text), rhythm = /rhythm[ _-]?(guitar|gtr)/.test(text);
   if (lead) return found('guitar', 'Lead guitar');
   if (rhythm) return found('guitar', 'Rhythm guitar');

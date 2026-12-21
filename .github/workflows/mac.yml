@@ -1,0 +1,41 @@
+name: Mac app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mac/**', 'src/**', 'standalone/**', 'tests/**', 'package-lock.json', '.github/workflows/mac.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sh mac/build.sh
+      - name: Test the sound in Safari's engine, and the line to the Mac
+        run: |
+          npx esbuild tests/harness.ts --bundle --format=iife --outfile=dist/harness.js
+          python3 tests/fake-coe.py 8765 > dist/coe.log &
+          sleep 1
+          ROOM_COE_CONFIG=http://127.0.0.1:8765/coe-config.json mac/build/Room.app/Contents/MacOS/Room --selftest "$PWD/dist/harness.js" > dist/selftest.log || { cat dist/selftest.log; exit 1; }
+          node tests/mac-results.mjs dist/selftest.log dist/coe.log
+      - name: Take a picture of the app
+        run: |
+          ROOM_COE_CONFIG=http://127.0.0.1:8765/coe-config.json mac/build/Room.app/Contents/MacOS/Room --snapshot "$PWD/dist/room-mac.png"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Room-mac
+          path: mac/build/Room-mac.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Room-mac-picture
+          path: dist/room-mac.png

@@ -233,6 +233,16 @@ export class Engine {
     }
   }
 
+  /** A part has turned out to be something else. Its ducking follows from the next time play starts. */
+  setPartMix(id: string, mix: Mix) {
+    const part = this.parts.get(id);
+    if (!part) return;
+    part.spec.mix = mix;
+    this.lead = singing([...this.parts.values()].flatMap((p) => (p.spec.mix?.lead && p.spec.envelope ? [p.spec.envelope] : [])));
+    this.glide(part.sum.gain, (part.voices.length > 1 ? 0.6 : 1) * mix.room * mix.gain);
+    this.placeVoices(part);
+  }
+
   setPartPosition(id: string, pos: Vec) {
     const part = this.parts.get(id);
     if (!part) return;

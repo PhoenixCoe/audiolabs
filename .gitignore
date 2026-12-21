@@ -13,3 +13,4 @@ public/facemesh/
 *.flac
 *.m4a
 separated/
+mac/build/
