@@ -1,0 +1,379 @@
+1 starts gap=0.7
+2 ends gap=0.7
+3 starts gap=3
+4 ends gap=3
+5 breath
+6 belt
+7 pitchTop minDur=0.25
+8 pitchBottom
+9 held minDur=1.2
+10 held trend=1 minDur=1
+11 held trend=-1 minDur=1
+12 vibrato
+13 soft minFlat=0.3 minDur=0.5
+14 soft voiced=1 maxFlat=0.3 minDur=0.8
+15 loud minLvl=0.95 minDur=0.25
+16 loud minLvl=1 minCent=3500 minDur=0.4 pri=2
+17 falsetto
+18 crack
+19 scoop
+20 fallOff
+21 leap dir=1 min=5
+22 leap dir=-1 min=5
+23 run n=4
+24 stairs dir=1
+25 stairs dir=-1
+26 repeat n=3
+27 clipped
+28 drawn
+29 speech needSong=1
+30 rap minRate=3 maxRate=6.5
+31 rap minRate=6.5 maxRate=12
+32 scat
+33 yodel
+34 hum
+35 laugh
+36 sigh
+37 tail minDur=0.5
+38 poly minDur=1.5
+39 question
+40 hook
+41 starts gap=0.7
+42 gaps min=0.25 max=0.9
+43 ends gap=0.5
+44 urgent
+45 lowVoice
+46 loud minLvl=0.95 minDur=0.25 minFlat=0
+47 bandLimited
+48 tail minDur=0.5
+49 stress
+50 speakerChange
+51 callAnswer gapMax=2.5
+52 callAnswer gapMin=1.2 gapMax=4
+53 together r=0.5
+54 held minDur=1.5 maxCent=1400
+55 held minDur=1.5 minCent=1400
+56 poly minDur=1.5
+57 poly minDur=2 minClar=0.25 maxClar=0.6
+58 swell minDur=1.2 minTop=0.35
+59 splitParts
+60 converge
+61 loud minLvl=1 minDur=0.3
+62 repeat n=4
+63 callAnswerCall
+64 callAnswer gapMin=0 gapMax=0.6 maxDur=1.2
+65 clipped n=2 maxDur=0.4
+66 run n=4 maxDur=0.35
+67 clap
+68 swell minDur=2 minTop=0.3
+69 glide dir=-1 min=2 maxDur=2.5
+70 soft minFlat=0.3 minDur=0.5
+71 clipped n=3 maxDur=0.3
+72 round
+73 dropsOut gap=4
+74 comesBack gap=4
+75 overtake
+76 bend dir=1 min=0.3 max=2
+77 bend dir=1 min=0.8 max=3.6
+78 bend dir=-1 min=0.8 max=3.6
+79 vibrato afterBend=1
+80 glide dir=1 min=3 max=24
+81 glide dir=-1 min=3 max=24
+82 dive min=5
+83 scoop min=1 max=4
+84 hit minS=0.55 minLvl=0.4 maxDecay=1
+85 ring minDur=1.5
+86 firstBig minLvl=0.6 minS=0.55
+87 chug minN=5
+88 stab maxDur=0.2 minS=0.5
+89 noiseBurst minDur=0.1
+90 harmonic
+91 bell minCent=2000
+92 swell minDur=2 minTop=0.35
+93 tremolo
+94 run n=6 maxDur=0.12
+95 run n=6 maxDur=0.2
+96 solo
+97 soloPeak
+98 soloEnd
+99 riff
+100 filterSweep dir=1
+101 filterSweep dir=-1
+102 delay
+103 slowSweep
+104 legato dir=1
+105 legato dir=-1
+106 poly minDur=0.4
+107 doublesRiff
+108 timbreStep dir=1 ratio=1.4
+109 reverse
+110 callAnswer gapMax=2.5
+111 strum dir=-1
+112 strum dir=1
+113 pattern minN=6 minRate=1.5 maxRate=8 minMove=1.5 maxMove=3
+114 bigHit minS=0.7 dur=0.8
+115 picking
+116 rolled
+117 arpeggio n=4
+118 ring minDur=1.5
+119 lowHit minS=0.5 minLvl=0.4 unpitched=1
+120 noiseBurst minCent=3000 maxDur=0.3
+121 walk n=5
+122 tinkle minMidi=72
+123 plucked minLvl=0.2
+124 hit minS=0.6 minCent=900 maxDecay=0.3
+125 hit minS=0.6 minCent=1500 maxDecay=0.2
+126 glide dir=1 min=2 max=12
+127 glide dir=-1 min=2 max=12
+128 pitchBottom minLvl=0.2
+129 leap min=11 max=13
+130 walk n=6
+131 run n=6 maxDur=0.2
+132 held minDur=3 smooth=1
+133 fillEnd
+134 ghost maxS=0.3
+135 stab maxDur=0.15 maxCent=600
+136 glide dir=0 min=1 max=4
+137 syncopated
+138 solo
+139 dropsOut gap=4
+140 comesBack gap=4
+141 wobble
+142 dive min=5 maxDur=2
+143 doublesRiff
+144 hit minS=0.5 minLvl=0.3 dur=0.5
+145 pattern minN=8 minRate=1.5 maxRate=3.5
+146 doubles min=0.03 max=0.18
+147 fast minRate=7 minDur=0.8
+148 isolated gap=1.5 minLvl=0.7 minS=0.6 after=1
+149 syncopated
+150 patternStop minN=6 gap=0.9
+151 patternStart gap=1
+152 softHit maxLvl=0.4
+153 lowHit minLvl=0.9 minS=0.8
+154 hit minS=0.5 minLvl=0.3
+155 hit minS=0.6 minCent=2500 maxDecay=0.15 minLvl=0.5
+156 click maxDecay=0.06 minS=0.3 maxLvl=0.5
+157 ghost maxS=0.32
+158 doubles min=0.02 max=0.06 louder=1
+159 rollBuild minRate=8 ratio=1.6
+160 rollThenHit minRate=8
+161 pattern minN=6 minRate=2 maxRate=10
+162 isolated gap=2 minS=0.6 minLvl=0.5
+163 rattle minDur=0.5
+164 choke minDur=0.3
+165 rattle minDur=0.5
+166 fill dir=-1 minN=3
+167 fill dir=1 minN=3
+168 lowHit minLvl=0.5 minS=0.5 dur=1
+169 pattern minN=4 minRate=1.5 maxRate=6
+170 doubles min=0.1 max=0.45
+171 fill dir=0 minN=5
+172 fast minRate=6 minDur=1
+173 fast minRate=6 minDur=2 maxLvl=0.5
+174 pattern minN=8 minRate=2 maxRate=8 maxDecay=0.14
+175 pattern minN=8 minRate=6 maxRate=12
+176 hatOpen minDecay=0.14
+177 choke minDur=0.3
+178 click maxDecay=0.06 maxLvl=0.4 minLvl=0.1
+179 swing
+180 hit minS=0.75 hiShare=0.2
+181 ring minDur=0.8
+182 triplet
+183 crash
+184 atSection
+185 choke minDur=0.3
+186 pattern minN=6 minRate=1.5 maxRate=6
+187 bell minCent=2000
+188 crash minDecay=0.3 maxDecay=0.7
+189 crash minDecay=0.5 maxDecay=1.5 minFlat=0.4
+190 riser dir=1 minDur=1.5 noisy=1
+191 reverse
+192 longRing minDecay=2.5
+193 chirp
+194 rattle minDur=0.4
+195 hit minCent=3000 minFlat=0.3 minS=0.4
+196 rattle minDur=0.3
+197 fill dir=-1 minN=2
+198 pattern minN=4 minRate=2 maxRate=10
+199 clap
+200 click minFlat=0.3
+201 bell minCent=1000
+202 bell minCent=3000
+203 stab maxDur=0.12 pitched=1
+204 alarm
+205 noiseBurst minDur=0.3 maxDur=1
+206 lowHit pitched=1
+207 fast minRate=8
+208 tinkle minMidi=79
+209 ring minDur=1.5 pitched=1
+210 rattle minDur=0.6
+211 run n=4 maxDur=0.3
+212 run dir=1 n=5 maxDur=0.2 span=5
+213 run dir=-1 n=5 maxDur=0.2 span=5
+214 run dir=1 n=8 maxDur=0.1 span=12
+215 run dir=-1 n=8 maxDur=0.1 span=12
+216 trill
+217 tremolo chords=1
+218 rolled
+219 pattern minN=4 minRate=1 maxRate=4
+220 isolated gap=1.5 minLvl=0.7 minS=0.7
+221 lowHit minLvl=0.6 maxCent=500
+222 tinkle minMidi=84
+223 ring minDur=2
+224 arpeggio n=4
+225 registerSwap
+226 splitParts
+227 converge
+228 grace
+229 drawn minDur=0.7 maxDur=2.5
+230 arp
+231 gapFill
+232 finalChord
+233 sustain minDur=2
+234 swell minDur=1.2 minTop=0.3
+235 rateChange dir=1
+236 rateChange dir=-1
+237 stab maxDur=0.3
+238 bigHit minLvl=0.8 dur=1.5
+239 tremolo minRate=3.5
+240 riff
+241 click maxDecay=0.05
+242 held minDur=2 maxCent=500
+243 riser dir=1 minDur=1.5
+244 riser dir=-1 minDur=1.5
+245 filterSweep dir=1
+246 filterSweep dir=-1
+247 glide dir=1 min=2 max=12
+248 glide dir=-1 min=2 max=12
+249 glide dir=0 min=1 max=7
+250 arp
+251 pattern minN=8 minRate=2 maxRate=10 pitched=1
+252 sidechain
+253 wobble
+254 zap
+255 noiseSweep minDur=0.8
+256 stutter
+257 stutter minRate=3
+258 bigHit minLvl=0.7 dur=1.5
+259 wide minDur=1 side=0.35
+260 stiff
+261 glitch
+262 bleep
+263 panFlips n=3 window=3
+264 tail minDur=1
+265 stab maxDur=0.3 minS=0.5
+266 reverse minDur=0.5
+267 glide dir=0 min=2 minDur=0.5 maxDur=2
+268 machine
+269 drone minDur=6
+270 alarm
+271 swell minDur=1.2 minTop=0.35
+272 decay minDur=1.5 minLvl=0.4
+273 stab maxDur=0.4 minS=0.6 minLvl=0.4
+274 pattern minN=3 minRate=1 maxRate=5 minS=0.5 minLvl=0.4
+275 stab maxDur=0.2 pitched=1
+276 tremolo
+277 held minDur=2 smooth=1
+278 clipped n=4 maxDur=0.2
+279 glide dir=1 min=3 max=24
+280 harmonic
+281 pitchTop minDur=0.5
+282 lowEnter
+283 pitchBottom minDur=0.4
+284 registerSwap span=8
+285 unison minDur=1.2
+286 splitParts
+287 solo
+288 trill
+289 stairs dir=-1 n=4
+290 stairs dir=1 n=4
+291 sustain minDur=2.5 minLvl=0.1
+292 converge
+293 themeReturn
+294 together r=0.3
+295 pattern minN=3 minRate=1 maxRate=6 minS=0.5 minLvl=0.4
+296 stab maxDur=0.4 minS=0.6
+297 swell minDur=1 minTop=0.35
+298 fallOff min=1.2
+299 scoop min=1.5 max=6
+300 trill span=3.5
+301 held minFlat=0.2 minDur=0.5
+302 wah
+303 glide dir=0 min=2 minDur=0.3 maxDur=2
+304 callAnswer gapMax=2.5
+305 oompah
+306 pitchTop pct=0.97 minLvl=0.6 minDur=0.3
+307 sustain minDur=2.5 minLvl=0.3
+308 bigHit minS=0.7 dur=1
+309 trill
+310 run n=5 maxDur=0.2
+311 held minDur=1.5 minFlat=0.1
+312 solo
+313 scoop min=0.5 max=4
+314 held minFlat=0.15 minDur=0.5
+315 pitchTop pct=0.97 minLvl=0.6 minDur=0.3
+316 pitchBottom minLvl=0.3 minDur=0.2
+317 glide dir=1 min=3 max=24
+318 onlyOne
+319 chirp
+320 tinkle minMidi=72
+321 bend dir=1 min=0.3 max=2
+322 drone minDur=4
+323 bellows
+324 gapFill
+325 fadeIn minDur=2
+326 timbreStep dir=0 ratio=1.3
+327 brightness dir=1
+328 brightness dir=-1
+329 wide minDur=1 side=0.35
+330 fadeOut minDur=3
+331 swellIntoChorus
+332 sidechain
+333 boom
+334 rumble
+335 windy
+336 pattern minN=4 minRate=1 maxRate=3.5 maxCent=3000 maxDecay=0.35
+337 passBy
+338 rainy
+339 isolated gap=1.5 minS=0.7 maxDecay=0.5
+340 pattern minN=6 minRate=0.8 maxRate=4 maxDecay=0.1
+341 siren
+342 rocket
+343 machine
+344 heartbeat
+345 crowd
+346 firstSound
+347 countIn
+348 enters
+349 dropsOut gap=4
+350 onlyOne
+351 allStop
+352 returns
+353 verse
+354 prechorus
+355 chorus
+356 chorusSecond
+357 bridge
+358 breakdown
+359 build
+360 drop
+361 keyChange dir=1
+362 keyChange dir=-1
+363 tempoChange dir=1
+364 tempoChange dir=-1
+365 feel ratio=2
+366 feel ratio=0.5
+367 trade
+368 asOne
+369 against
+370 intense dir=1
+371 intense dir=-1
+372 panDrift
+373 panFlips n=3 window=3
+374 wide minDur=1 side=0.35
+375 breaks
+376 passedRound
+377 chorusLast
+378 finalChord
+379 fadeOutSong

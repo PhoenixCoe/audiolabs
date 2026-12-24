@@ -43,6 +43,8 @@ export function roleFromName(file: string): { role: Role; label: string; known: 
   const lead = /lead[ _-]?(guitar|gtr)/.test(text), rhythm = /rhythm[ _-]?(guitar|gtr)/.test(text);
   if (lead) return found('guitar', 'Lead guitar');
   if (rhythm) return found('guitar', 'Rhythm guitar');
+  if (/narrat|spoken|voice ?over|dialogue?|announc/.test(text)) return found('vocal', 'Narration');
+  if (/sfx|effects?|foley|ambien|atmos/.test(text)) return found('other', 'Effects');
   const words = text.split(/[^a-z]+/).filter(Boolean);
   for (let i = words.length - 1; i >= 0; i--) {
     const role = Object.prototype.hasOwnProperty.call(WORDS, words[i]) ? WORDS[words[i]] : undefined;

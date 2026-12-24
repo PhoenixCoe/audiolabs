@@ -1,0 +1,401 @@
+## Lead vocal
+1 A line starts | stepIn | 1
+2 A line ends | stepBack | 1
+3 The first word of a verse | creep | 1
+4 The last word of a verse | drift | 1
+5 A big breath before a line | spring | 2
+6 A belted note | launch | 1
+7 A high note | rise | 2
+8 A very low note | sink | 2
+9 A long held note | rise | 1
+10 A held note that gets louder | rush | 1
+11 A held note that fades | stepBack | 1
+12 Vibrato | flutter | 2
+13 A whisper | creep | 2
+14 A soft, close line | stepIn | 1
+15 A shout | recoil | 1
+16 A scream | shatter | 2
+17 Falsetto | canopy | 2
+18 A voice crack | twitch | 3
+19 A scoop up into a note | underUp | 2
+20 A fall off the end of a note | tumble | 2
+21 A leap up between two notes | hop | 2
+22 A leap down between two notes | stomp | 2
+23 A run of quick notes | pitch | 2
+24 A melody that climbs | climb | 2
+25 A melody that steps down | tumble | 2
+26 The same note repeated | nod | 2
+27 Short, clipped words | tiptoe | 1
+28 Words drawn out | glide | 1
+29 A spoken aside | dip | 2
+30 Rapping | march | 1
+31 Very fast rapping | skip | 1
+32 Scat singing | dart | 2
+33 Yodelling | hop | 3
+34 Humming | drift | 2
+35 Laughing | bounce | 3
+36 A sigh | sink | 3
+37 An echo on the voice | echo | 2
+38 The voice is doubled | split2 | 3
+39 A question left hanging | nod | 3
+40 The hook line | rush | 2
+## Narration
+41 Narration starts | stepIn | 1
+42 A pause mid-sentence | nod | 1
+43 A sentence ends | stepBack | 1
+44 The voice turns urgent | zigzag | 2
+45 The voice drops low | creep | 2
+46 A shouted warning | rush | 1
+47 A radio or phone voice | twitch | 2
+48 The voice echoes away | echo | 2
+49 A name is stressed | dip | 2
+50 Two speakers talk | answer | 2
+## Backing
+51 Answers the lead | slide | 1
+52 Answers after a long gap | overHead | 1
+53 Sings along with the lead | gather | 1
+54 A long "ooh" | wrap | 2
+55 A long "aah" | canopy | 2
+56 A two-part harmony | split2 | 2
+57 A three-part harmony | split3 | 2
+58 A full choir swells | fan | 2
+59 Harmony stacks higher | stack | 2
+60 Harmony closes to one note | gather | 2
+61 Everyone shouts together | pincer | 1
+62 A chant | march | 1
+63 Call, answer, call | answer | 1
+64 Echoes the lead's last word | echo | 2
+65 Short "hey"s | hop | 1
+66 "Na na" lines | skip | 3
+67 Singers clap | bounce | 2
+68 A rising "ahh" build | bloom | 2
+69 A falling "oooh" | fall | 2
+70 Whispered backing | shimmer | 2
+71 Staccato "ba ba" | domino | 2
+72 Singing in a round | snake | 3
+73 Backing drops out | stepBack | 1
+74 Backing comes back in | overHead | 1
+75 Backing overtakes the lead | rush | 1
+## Electric guitar
+76 A twang | twang | 2
+77 A string bend up | rise | 2
+78 The bend is let go | sink | 2
+79 A bend held with vibrato | flutter | 2
+80 A slide up the neck | climb | 2
+81 A slide down the neck | tumble | 2
+82 A whammy bar dive | fall | 2
+83 A whammy bar scoop | underUp | 2
+84 A power chord | stomp | 1
+85 A power chord left ringing | wallSound | 1
+86 A huge first chord | split2 | 1
+87 Palm-muted chugging | march | 2
+88 Muted stabs | twitch | 2
+89 A pick scrape | dash | 3
+90 A pinch harmonic squeal | launch | 3
+91 Natural harmonics | shimmer | 3
+92 Feedback building | creep | 2
+93 Tremolo picking | tremble | 2
+94 Two-hand tapping | dart | 3
+95 A fast lick | zigzag | 2
+96 A solo starts | rush | 1
+97 The top note of a solo | launch | 2
+98 A solo ends | boomerang | 1
+99 A riff repeats | rock | 1
+100 A wah pedal opens | stepIn | 2
+101 A wah pedal closes | stepBack | 2
+102 Delay echoes | echo | 2
+103 A phaser sweep | glide | 3
+104 Hammer-ons | hop | 3
+105 Pull-offs | dip | 3
+106 Double stops | mirror | 3
+107 Twin guitar harmony | swap | 2
+108 Distortion kicks in | shatter | 2
+109 A reversed guitar swell | slingshot | 3
+110 Answers the singer | passBehind | 1
+## Acoustic guitar
+111 A down strum | dip | 2
+112 An up strum | spring | 3
+113 Steady strumming | sway | 1
+114 A hard accented strum | hop | 1
+115 Fingerpicking | tiptoe | 2
+116 A rolled chord | ripple | 2
+117 A climbing arpeggio | climb | 2
+118 A chord left to ring | breathe | 1
+119 A slap on the body | stomp | 2
+120 A string squeak | twitch | 3
+121 A walking bass run | march | 3
+122 A bright capo part | rise | 3
+## Bass
+123 A plucked note | nod | 1
+124 A slap | stomp | 2
+125 A pop | hop | 2
+126 A slide up | rise | 2
+127 A slide down | sink | 2
+128 A very low note | sink | 2
+129 An octave jump | hop | 2
+130 A walking line | march | 1
+131 A busy run | skip | 2
+132 One long root note | breathe | 1
+133 A fill ends the phrase | cross | 1
+134 Ghost notes | tremble | 3
+135 Muted thumps | twitch | 3
+136 A fretless glide | glide | 3
+137 A syncopated groove | stagger | 2
+138 A bass solo | rush | 1
+139 Bass drops out | stepBack | 1
+140 Bass crashes back in | stomp | 1
+141 A synth bass wobble | pendulum | 2
+142 A sub drop | fall | 2
+143 Bass doubles the riff | mirror | 3
+## Kick
+144 A single hit | nod | 1
+145 Four on the floor | rock | 1
+146 A double kick | twitch | 1
+147 A double-pedal run | tremble | 1
+148 A lone heavy hit | stomp | 1
+149 Syncopated kicks | stagger | 1
+150 Kick stops before a chorus | spring | 1
+151 Kick returns | rush | 1
+152 A soft heartbeat kick | breathe | 1
+153 A huge boom | shatter | 1
+## Snare
+154 The backbeat | hop | 1
+155 A rimshot | twitch | 2
+156 A cross-stick click | tiptoe | 2
+157 Ghost notes | tremble | 2
+158 A flam | domino | 2
+159 A roll that builds | creep | 1
+160 A roll into one big hit | slingshot | 1
+161 A march pattern | march | 1
+162 One crack after silence | recoil | 1
+163 Brushes | sway | 2
+164 A gated 80s snare | wallSound | 3
+165 A press roll | flutter | 2
+## Toms
+166 A fill from high to low | cross | 2
+167 A fill from low to high | climb | 2
+168 One floor tom boom | stomp | 2
+169 A tom groove | pendulum | 2
+170 Toms in pairs | leapfrog | 2
+171 A fill round the whole kit | wallRun | 1
+172 Rolling thunder on toms | ricochet | 2
+173 A long soft tom roll | tremble | 2
+## Hi-hat
+174 Steady closed ticks | rock | 1
+175 Fast sixteenths | flutter | 1
+176 It opens | rise | 2
+177 It snaps shut | dip | 2
+178 A foot chick | twitch | 3
+179 A swung pattern | sway | 2
+180 Accented ticks | nod | 1
+181 Held open and sizzling | shimmer | 2
+182 A quick triplet | skip | 2
+## Cymbals
+183 A crash | bloom | 1
+184 A crash opening the chorus | canopy | 1
+185 A crash, then choked | recoil | 2
+186 A ride pattern | sway | 1
+187 The ride bell | hop | 2
+188 A splash | shatter | 2
+189 A china cymbal | ricochet | 3
+190 A cymbal swell | rise | 2
+191 A reversed cymbal | slingshot | 3
+192 A gong | fan | 1
+193 A chime tree sweep | snake | 2
+## Percussion
+194 Shaker | tremble | 2
+195 Tambourine on the beat | hop | 2
+196 A tambourine shake | shimmer | 2
+197 Congas, high then low | answer | 2
+198 A bongo pattern | leapfrog | 2
+199 Claps | bounce | 1
+200 Finger snaps | twitch | 2
+201 Cowbell | nod | 2
+202 A triangle ding | launch | 2
+203 Woodblock | tiptoe | 2
+204 Claves | answer | 3
+205 A guiro scrape | slide | 3
+206 A timpani hit | stomp | 1
+207 A timpani roll | creep | 1
+208 Glockenspiel notes | skip | 2
+209 Tubular bells | pendulum | 2
+210 A vibraslap | ricochet | 3
+211 A marimba run | domino | 2
+## Piano
+212 A run up the keys | cross | 2
+213 A run down the keys | snake | 2
+214 A glissando up | climb | 2
+215 A glissando down | tumble | 2
+216 A trill | flutter | 2
+217 Tremolo chords | tremble | 2
+218 A rolled chord | ripple | 2
+219 Block chords on the beat | march | 1
+220 One loud stab | recoil | 1
+221 A low octave boom | stomp | 2
+222 High tinkling notes | shimmer | 2
+223 Pedal held, chord rings | breathe | 2
+224 Broken chords | domino | 2
+225 Left and right hands take turns | answer | 3
+226 Hands move apart | split2 | 2
+227 Hands come together | gather | 2
+228 A grace note | twitch | 3
+229 A slow single-note tune | glide | 2
+230 A boogie pattern | pendulum | 2
+231 A fill between sung lines | shoulder | 2
+232 The big final chord | wallSound | 1
+## Organ and keys
+233 A held chord | breathe | 1
+234 Volume pedal swells | creep | 1
+235 Rotary speaker speeds up | flutter | 3
+236 Rotary speaker slows down | sway | 3
+237 Organ stabs | hop | 1
+238 A full, loud organ chord | wallSound | 1
+239 Electric piano tremolo | mirror | 3
+240 A funky clavinet riff | stagger | 2
+241 A key click | twitch | 3
+242 A low church pedal note | sink | 2
+## Synth
+243 A riser | launch | 1
+244 A downlifter | fall | 1
+245 The filter opens | stepIn | 2
+246 The filter closes | stepBack | 2
+247 Pitch bend up | rise | 2
+248 Pitch bend down | sink | 2
+249 Notes glide into each other | glide | 2
+250 An arpeggiator | corners | 2
+251 A sequencer line | march | 2
+252 Pumping with the kick | dip | 1
+253 A wobble | pendulum | 2
+254 A laser zap | dash | 2
+255 A noise sweep | flyPast | 2
+256 A stutter | twitch | 2
+257 Gated chords | domino | 2
+258 A huge stacked chord | fan | 2
+259 A wide detuned sound | mirror | 3
+260 A robot voice line | zigzag | 3
+261 Glitches | dart | 2
+262 Bleeps | corners | 2
+263 Ping-pong delay | pingpong | 2
+264 A long reverb tail | echo | 2
+265 A synth stab | hop | 1
+266 A sweep that cuts dead | slingshot | 2
+267 An eerie sliding lead | swoop | 2
+268 A machine-like pulse | rock | 1
+269 A drone | drift | 1
+270 A two-note alarm call | answer | 2
+## Strings
+271 A swell | bloom | 1
+272 The sound dies away | drift | 1
+273 A sharp stab | rush | 1
+274 Repeated hard stabs | march | 1
+275 Plucked strings | tiptoe | 2
+276 Tremolo bowing | shimmer | 2
+277 A long smooth line | glide | 2
+278 Short bouncing bows | skip | 2
+279 A glissando up | climb | 2
+280 Harmonics | canopy | 3
+281 High violins soar | launch | 2
+282 Low cellos enter | creep | 2
+283 Double bass growls | sink | 2
+284 Violins and cellos trade | swap | 2
+285 All in unison | wallSound | 2
+286 Section splits into parts | split3 | 3
+287 A solo violin | swoop | 2
+288 A trill | flutter | 2
+289 A falling line | tumble | 2
+290 A rising line | climb | 2
+291 A tense held note | creep | 1
+292 The chord resolves | gather | 2
+293 The main theme returns | wallRun | 3
+294 Creeping in behind the voice | passBehind | 2
+## Brass
+295 A fanfare | march | 1
+296 A stab | recoil | 1
+297 A swell | rush | 1
+298 A fall-off | tumble | 2
+299 A rip up to a note | underUp | 2
+300 A shake on a note | shake | 2
+301 A growl | tremble | 3
+302 Muted trumpet "wah" | breathe | 3
+303 A trombone slide | slide | 2
+304 A French horn call | answer | 2
+305 Tuba oom-pah | rock | 2
+306 A high trumpet scream | launch | 2
+307 A long chord | wallSound | 1
+308 The section hits together | pincer | 1
+## Woodwind and sax
+309 A flute trill | flutter | 2
+310 A flute run | snake | 2
+311 A breathy long note | drift | 2
+312 A sax solo starts | rush | 1
+313 A sax bend | underUp | 2
+314 A sax growl | tremble | 3
+315 A sax scream | launch | 2
+316 A low sax honk | stomp | 2
+317 A clarinet slide up | climb | 2
+318 A lone oboe tune | glide | 2
+319 Bird-like chirps | dart | 3
+320 A recorder or whistle tune | pitch | 2
+321 A harmonica bend | twang | 2
+322 A bagpipe drone | breathe | 3
+323 Accordion bellows | breathe | 3
+324 A sax line between sung lines | shoulder | 2
+## Pads
+325 Fades in | creep | 1
+326 The chord changes | sway | 2
+327 Gets brighter | rise | 2
+328 Gets darker | sink | 2
+329 A very wide moment | surround | 3
+330 A slow fade out | drift | 1
+331 Swells under a chorus | canopy | 1
+332 Pumps with the beat | breathe | 1
+## Sound effects
+333 An explosion | shatter | 1
+334 Thunder | ricochet | 2
+335 Wind | flyPast | 3
+336 Footsteps | tiptoe | 2
+337 A plane or car passes | flyPast | 2
+338 Rain | shimmer | 2
+339 A door slam | recoil | 2
+340 A clock ticks | nod | 2
+341 A siren | pendulum | 2
+342 A rocket launch | overHead | 2
+343 A machine grinds | stagger | 3
+344 A heartbeat | breathe | 2
+345 A crowd cheers | surround | 2
+## Whole song
+346 The very first sound | creep | 1
+347 A count-in | domino | 2
+348 A part enters for the first time | swoop | 1
+349 A part drops out | stepBack | 1
+350 Only one part is left | stepIn | 1
+351 Everything stops dead | recoil | 1
+352 Sound returns after silence | rush | 1
+353 A verse starts | gather | 2
+354 The pre-chorus | creep | 2
+355 The chorus hits | surround | 2
+356 The second chorus, bigger | canopy | 2
+357 The bridge | swap | 3
+358 A breakdown | stepBack | 1
+359 A build-up | creep | 1
+360 The drop | shatter | 1
+361 Key change up | rise | 3
+362 Key change down | sink | 3
+363 The song speeds up | skip | 2
+364 The song slows down | drift | 2
+365 A half-time feel | sway | 2
+366 A double-time feel | bounce | 2
+367 Two parts trade lines | answer | 1
+368 Two parts play as one | gather | 2
+369 Two parts pull against each other | mirror | 3
+370 A part suddenly gets intense | split3 | 1
+371 That part calms down | gather | 1
+372 The record pans one way | slide | 1
+373 The record pans side to side | pingpong | 1
+374 The mix goes very wide | split2 | 1
+375 A sudden stop-and-start break | twitch | 1
+376 A call passed round the band | snake | 2
+377 The last chorus | surround | 2
+378 The final chord | fan | 1
+379 The fade out | stepBack | 1
+total 379

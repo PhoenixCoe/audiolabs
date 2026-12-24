@@ -1,6 +1,10 @@
 /** What the sound has to get right, whichever engine measured it. */
 export function soundChecks(r) {
   return [
+    ['a part that moves to your right is louder in the right ear', r.moved.right.r - r.moved.right.l > 4],
+    ['a part that moves to your left is louder in the left ear', r.moved.left.l - r.moved.left.r > 4],
+    ['a part split to both sides is even in both ears', Math.abs(r.moved.split.l - r.moved.split.r) < 2],
+    [`a part split in two is not louder than one (${(Math.max(r.moved.split.l, r.moved.split.r) - Math.max(r.moved.one.l, r.moved.one.r)).toFixed(1)} dB)`, Math.max(r.moved.split.l, r.moved.split.r) - Math.max(r.moved.one.l, r.moved.one.r) < 3.5],
     ['a part on your left is louder in the left ear', r.left.l - r.left.r > 4],
     ['a part on your right is louder in the right ear', r.right.r - r.right.l > 4],
     ['straight ahead reaches both ears evenly', Math.abs(r.ahead.l - r.ahead.r) < 1.5],

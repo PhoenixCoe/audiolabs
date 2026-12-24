@@ -1,5 +1,6 @@
 import type { PartData } from './types';
 import { preparing } from './analyse';
+import { featuring } from './features';
 import { ROLE_ORDER, roleFromName } from './roles';
 import { WIDTHS } from './layout';
 import { makeDemo } from './demo';
@@ -30,7 +31,16 @@ async function build(ctx: BaseAudioContext, file: string, input: Float32Array[],
     last = performance.now();
   }
   const ready = step.value;
+  const pitched = !['drums', 'kick', 'snare', 'toms', 'hats', 'cymbals'].includes(role);
+  const listening = featuring(input, rate, pitched);
+  let heard = listening.next();
+  for (let last = performance.now(); !heard.done; heard = listening.next()) {
+    if (performance.now() - last < 30) continue;
+    await breathe();
+    last = performance.now();
+  }
   const part: PartData = {
+    features: heard.value,
     id: `p${index}`, name: label, role, width,
     channels: ready.channels, envelope: ready.envelope, duration: ready.duration,
   };

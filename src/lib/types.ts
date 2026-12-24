@@ -9,6 +9,8 @@ export type Seat = 'front' | 'band';
 /** A stretch where the part is actually playing. Silence is not kept in memory. */
 export interface Clip { start: number; buffer: AudioBuffer }
 
+import type { Features } from './features';
+
 export interface PartData {
   id: string;
   name: string;
@@ -20,4 +22,6 @@ export interface PartData {
   duration: number;
   /** Metres from the left side of the object to its right. 0 is a point. */
   width: number;
+  /** What listening to the part found, for the movement. Kept in memory because the sound itself is not. */
+  features?: Features;
 }

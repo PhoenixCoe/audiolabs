@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { ROOM, clamp } from '../lib/acoustics';
 import type { Vec } from '../lib/types';
+import type { Copy } from '../lib/plan';
 
 export interface RoomPart { id: string; name: string; width: number }
 
@@ -13,6 +14,8 @@ interface Props {
   listener: Vec;
   yaw: number;
   playing: boolean;
+  /** Where parts are right now while they move, kept outside React so it can change thirty times a second. */
+  moving: { current: Map<string, Copy[]> };
   selected: string | null;
   /** How loud a part is right now, 0 to 1. */
   levelOf: (id: string) => number;
@@ -36,6 +39,8 @@ interface Item {
   level: number;
   lit: boolean;
   wide: number;
+  ghosts: { group: THREE.Group; block: THREE.Mesh; outline: THREE.Mesh; post: THREE.Mesh }[];
+  away: boolean;
 }
 
 const flat = (color: number, side: THREE.Side = THREE.FrontSide) => new THREE.MeshBasicMaterial({ color, side });
@@ -163,8 +168,45 @@ export default function RoomView(props: Props) {
         // Box faces in order: right, left, top, bottom, back, front.
         [side, side, top, side, face, face].forEach((color, i) => item.faces[i].color.setHex(color));
         const grow = 1 + item.level * 0.3;
-        item.block.scale.set(1, grow, 1);
-        item.outline.scale.set(1, grow, 1);
+        const mv = p.moving.current.get(id);
+        if (mv || item.away) {
+          const home = p.positions[id];
+          const spots = mv ?? (home ? [{ pos: home, gain: 1, size: 1 }] : []);
+          item.away = !!mv;
+          spots.forEach((c, k) => {
+            const turn = Math.atan2(-(c.pos.x - p.listener.x), -(c.pos.z - p.listener.z));
+            let g = item;
+            if (k > 0) {
+              let ghost = item.ghosts[k - 1];
+              if (!ghost) {
+                const block = new THREE.Mesh(item.block.geometry, item.faces);
+                const outline = new THREE.Mesh(item.outline.geometry, item.outline.material);
+                const post = new THREE.Mesh(item.post.geometry, item.post.material);
+                const group = new THREE.Group();
+                group.add(outline, block, post);
+                scene.add(group);
+                ghost = { group, block, outline, post };
+                item.ghosts.push(ghost);
+              }
+              ghost.group.visible = true;
+              g = { ...item, group: ghost.group, block: ghost.block, outline: ghost.outline, post: ghost.post };
+            }
+            const size = c.size > 0 ? c.size : 1;
+            g.group.position.set(c.pos.x, 0, c.pos.z);
+            g.group.rotation.y = turn;
+            g.block.position.y = g.outline.position.y = c.pos.y;
+            const stem = Math.max(0.01, c.pos.y - BLOCK / 2);
+            g.post.scale.y = stem;
+            g.post.position.y = stem / 2;
+            g.block.scale.set(size, grow * size, size);
+            g.outline.scale.set(size, grow * size, size);
+            if (k === 0) { item.shadow.position.set(c.pos.x + 0.14, 0.012, c.pos.z + 0.14); item.shadow.rotation.y = turn; }
+          });
+          item.ghosts.forEach((ghost, k) => { ghost.group.visible = k + 1 < spots.length; });
+        } else {
+          item.block.scale.set(1, grow, 1);
+          item.outline.scale.set(1, grow, 1);
+        }
       }
       renderer.render(scene, camera);
 
@@ -290,7 +332,7 @@ export default function RoomView(props: Props) {
           label.dataset.id = part.id;
           labels.append(label);
           scene.add(group, shadow);
-          item = { group, block, outline, faces, post, shadow, label, level: 0, lit: false, wide };
+          item = { group, block, outline, faces, post, shadow, label, level: 0, lit: false, wide, ghosts: [], away: false };
           items.set(part.id, item);
         }
         item.label.textContent = part.name;

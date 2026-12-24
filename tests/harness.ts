@@ -16,7 +16,7 @@ function noise(seconds: number, seed = 3, level = 0.25) {
 interface Spec { pos: Vec; data: Float32Array; width?: number; right?: Float32Array }
 
 /** Plays parts through the real engine into memory and gives back what would reach your ears. */
-async function render(specs: Spec[], opts: { seconds: number; yaw?: number; seek?: number; listener?: Vec }) {
+async function render(specs: Spec[], opts: { seconds: number; yaw?: number; seek?: number; listener?: Vec; copies?: { pos: Vec; gain: number }[] }) {
   const ctx = new OfflineAudioContext(2, Math.round(opts.seconds * RATE), RATE);
   const engine = new Engine(ctx);
   engine.setListener(opts.listener ?? SEATS.band, ((opts.yaw ?? 0) * Math.PI) / 180);
@@ -26,6 +26,7 @@ async function render(specs: Spec[], opts: { seconds: number; yaw?: number; seek
     return { id: `p${i}`, channels: ready.channels, width: s.width ?? 0, pos: s.pos, duration: ready.duration };
   });
   engine.setParts(parts);
+  if (opts.copies) engine.setPartCopies('p0', opts.copies);
   if (opts.seek) engine.seek(opts.seek);
   engine.play();
   const out = await ctx.startRendering();
@@ -178,4 +179,22 @@ async function live() {
   return { worst, ticks, seconds: (heard[0].length * 128) / RATE };
 }
 
-Object.assign(window, { measure, live });
+/** A part that moves is heard from where it has moved to, and splitting it does not change how loud it is. */
+async function moved() {
+  const me = SEATS.band;
+  const at = (x: number, z: number) => ({ x: me.x + x, y: me.y, z: me.z + z });
+  const data = noise(2, 11);
+  const heard = async (copies?: { pos: Vec; gain: number }[]) => {
+    const [l, r] = await render([{ pos: at(0, -3), data }], { seconds: 2, copies });
+    return { l: db(rms(l, 20000, 80000)), r: db(rms(r, 20000, 80000)) };
+  };
+  const home = await heard();
+  const right = await heard([{ pos: at(3, -1.5), gain: 1 }]);
+  const left = await heard([{ pos: at(-3, -1.5), gain: 1 }]);
+  const h = Math.SQRT1_2;
+  const split = await heard([{ pos: at(-3, -1.5), gain: h }, { pos: at(3, -1.5), gain: h }]);
+  const one = await heard([{ pos: at(3, -1.5), gain: 1 }]);
+  return { home, right, left, split, one };
+}
+
+Object.assign(window, { measure, live, moved });

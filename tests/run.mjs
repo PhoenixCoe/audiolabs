@@ -7,6 +7,8 @@ import { soundChecks } from './checks.mjs';
 await mkdir('dist', { recursive: true });
 await build({ entryPoints: ['tests/unit.ts'], bundle: true, platform: 'node', format: 'esm', outfile: 'dist/unit.mjs' });
 execFileSync('node', ['dist/unit.mjs'], { stdio: 'inherit' });
+await build({ entryPoints: ['tests/plan.ts'], bundle: true, platform: 'node', format: 'esm', outfile: 'dist/plan.mjs' });
+execFileSync('node', ['dist/plan.mjs'], { stdio: 'inherit' });
 
 // The sound checks need a real browser. They are skipped if Playwright is not installed.
 let chromium;
@@ -20,6 +22,7 @@ await page.goto('http://localhost/');
 await page.addScriptTag({ content: await readFile('dist/harness.js', 'utf8') });
 const r = await page.evaluate(() => window.measure());
 r.live = await page.evaluate(() => window.live());
+r.moved = await page.evaluate(() => window.moved());
 await browser.close();
 console.log(JSON.stringify(r, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v), 1));
 

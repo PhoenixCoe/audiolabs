@@ -10,6 +10,9 @@ import { followHead } from '../lib/headtrack';
 import { SEATS, place } from '../lib/layout';
 import { filesFromDrop, isAudio, loadDemo, loadFiles } from '../lib/load';
 import { mixFor } from '../lib/priority';
+import { Plan, type Copy } from '../lib/plan';
+import { MOVE_LIST } from '../lib/moves';
+import { TRIGGERS } from '../lib/triggers';
 import { macBridge, webCoe, type AirInfo, type AirState, type Bridge } from '../lib/mac';
 import type { PartData, Role, Seat, Vec } from '../lib/types';
 
@@ -20,6 +23,11 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 const turnWords = (deg: number) => (Math.round(deg) === 0 ? 'Straight ahead' : `${Math.abs(Math.round(deg))}° ${deg < 0 ? 'left' : 'right'}`);
 
 /** Where something is from where you sit, in plain words. */
+/** Listens to every part for the movement. A song with one part has no moves. */
+function planFor(parts: PartData[]) {
+  return new Plan(parts.filter((p) => p.features).map((p) => ({ id: p.id, name: p.name, role: p.role, features: p.features! })));
+}
+
 function whereWords(pos: Vec, seat: Vec, yaw: number) {
   let a = ((Math.atan2(pos.x - seat.x, -(pos.z - seat.z)) - yaw) * 180) / Math.PI;
   a = ((((a + 180) % 360) + 360) % 360) - 180;
@@ -54,6 +62,10 @@ export default function App() {
   // Coe is asked through the Mac app when there is one, and straight from the page otherwise.
   const coe = useMemo(() => bridge ?? webCoe(), [bridge]);
   const [airSince, setAirSince] = useState(0);
+  // Parts that move when the music does. The plan is worked out once, when the song is opened.
+  const [movement, setMovement] = useState(true);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const moving = useRef(new Map<string, Copy[]>());
 
   const audio = useRef<{ ctx: AudioContext; engine: Engine } | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -103,6 +115,7 @@ export default function App() {
       engine.setParts([]);
       engine.setListener(SEATS[now.seat], now.yaw);
       engine.setParts(result.parts.map((p) => ({ id: p.id, channels: p.channels, width: p.width, duration: p.duration, envelope: p.envelope, mix: mixFor(p.role, result.parts.length), pos: next[now.seat][p.id] })));
+      setPlan(planFor(result.parts));
       setParts(result.parts);
       setPlaces(next);
       setTime(0);
@@ -171,6 +184,13 @@ export default function App() {
   const loaded = useRef(parts);
   loaded.current = parts;
 
+  // Coe names parts one after another, so the moves are worked out once it has gone quiet.
+  const replanTimer = useRef(0);
+  const replan = () => {
+    window.clearTimeout(replanTimer.current);
+    replanTimer.current = window.setTimeout(() => setPlan(planFor(loaded.current)), 500);
+  };
+
   /** Coe has said what a part is, so it takes that kind of place and mix. */
   const named = (part: PartData, role: Role, name: string) => {
     const list = loaded.current;
@@ -186,6 +206,7 @@ export default function App() {
     const band = place(next, 'band').get(id)!, front = place(next, 'front').get(id)!;
     engine?.setPartPosition(id, current.current.seat === 'band' ? band : front);
     if (playingNow) engine?.play();
+    replan();
     setParts(next);
     setPlaces((old) => ({ band: { ...old.band, [id]: band }, front: { ...old.front, [id]: front } }));
   };
@@ -196,6 +217,28 @@ export default function App() {
     const engine = audio.current?.engine;
     if (engine) for (const [id, pos] of Object.entries(current.current.places[seat])) engine.setPartPosition(id, pos);
   }, [seat]);
+
+  // While the song plays, each part that has a move planned is heard, and drawn, where that move has taken it.
+  useEffect(() => {
+    const engine = audio.current?.engine;
+    if (!playing || !movement || !plan || !engine) return;
+    const timer = window.setInterval(() => {
+      const { seat: at, places: all } = current.current;
+      const t = engine.time + 0.06;
+      for (const p of loaded.current) {
+        const home = all[at][p.id];
+        if (!home) continue;
+        const copies = plan.copies(p.id, t, home, SEATS[at]);
+        if (copies) { moving.current.set(p.id, copies); engine.setPartCopies(p.id, copies); }
+        else if (moving.current.has(p.id)) { moving.current.delete(p.id); engine.setPartCopies(p.id, null); }
+      }
+    }, 33);
+    return () => {
+      window.clearInterval(timer);
+      for (const id of moving.current.keys()) engine.setPartCopies(id, null);
+      moving.current.clear();
+    };
+  }, [playing, movement, plan]);
 
   const move = useCallback((id: string, to: Vec) => {
     const pos = inRoom(to);
@@ -307,6 +350,7 @@ export default function App() {
     setScrub(null);
   };
   const positions = places[seat];
+  const doing = (id: string) => (playing && movement && plan ? plan.active(id, shown) : null);
   const level = (id: string) => (playing ? Math.min(1, levelOf(id) * 1.2) : 0);
 
   return (
@@ -329,7 +373,7 @@ export default function App() {
         <div className="stage">
           <section className={`room ${over ? 'drop' : ''}`} aria-label="The room">
             <RoomView
-              parts={ready ? parts : []} positions={positions} listener={SEATS[seat]} yaw={yaw} playing={playing}
+              parts={ready ? parts : []} positions={positions} listener={SEATS[seat]} yaw={yaw} playing={playing} moving={moving}
               selected={selected} levelOf={levelOf} onMove={move} onSelect={setSelected}
             />
             {status === 'empty' && (
@@ -382,7 +426,7 @@ export default function App() {
                   <li key={p.id}>
                     <button type="button" className="part" aria-pressed={selected === p.id} onClick={() => setSelected(p.id)}>
                       <span className="name">{p.name}</span>
-                      <span className="where">{positions[p.id] && whereWords(positions[p.id], SEATS[seat], yaw)}</span>
+                      <span className="where" title={doing(p.id) ? TRIGGERS[doing(p.id)!.ev.trigger - 1]?.label : undefined}>{doing(p.id) ? MOVE_LIST[doing(p.id)!.ev.move].name : positions[p.id] && whereWords(positions[p.id], SEATS[seat], yaw)}</span>
                       <span className="meter" aria-hidden="true"><i style={{ transform: `scaleX(${level(p.id)})` }} /></span>
                     </button>
                   </li>
@@ -398,6 +442,10 @@ export default function App() {
                   {([['band', 'Inside the band'], ['front', 'Front row']] as const).map(([id, name]) => (
                     <button key={id} type="button" role="radio" aria-checked={seat === id} tabIndex={seat === id ? 0 : -1} onClick={() => setSeat(id)}>{name}</button>
                   ))}
+                </div>
+                <div className="swt">
+                  <span><span className="swt-l" id="mov">Movement</span><span className="swt-h">Parts move with the music</span></span>
+                  <button type="button" className="swt-b" role="switch" aria-checked={movement} aria-labelledby="mov" onClick={() => setMovement((v) => !v)}><i /></button>
                 </div>
                 <label className="turn" htmlFor="turn"><span>Head turn</span><output>{camera === 'starting' ? 'Starting camera' : camera === 'looking' ? 'Looking for you' : air === 'waiting' ? 'Waiting for AirPods' : turnWords(yawDeg)}</output></label>
                 <input

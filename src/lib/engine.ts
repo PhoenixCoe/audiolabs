@@ -92,6 +92,8 @@ interface Part {
   walls: (Echo | null)[];
   moved: number;
   timer: ReturnType<typeof setTimeout> | null;
+  /** Where the part is heard from while it moves. Null means at home. */
+  copies: { pos: Vec; gain: number }[] | null;
 }
 
 export class Engine {
@@ -238,7 +240,7 @@ export class Engine {
       const part: Part = {
         spec: { ...spec, pos: { ...spec.pos } }, voices, sum, soften,
         // In a crowded room the ceiling echo cannot be picked out, so it is dropped to save work.
-        walls: images(spec.pos).slice(0, specs.length > 10 ? 4 : 5).map((): Echo | null => null), moved: -1, timer: null,
+        walls: images(spec.pos).slice(0, specs.length > 10 ? 4 : 5).map((): Echo | null => null), moved: -1, timer: null, copies: null,
       };
       this.parts.set(spec.id, part);
       this.placeVoices(part);
@@ -268,18 +270,45 @@ export class Engine {
     else part.timer = setTimeout(() => { part.timer = null; this.echoes(part); }, wait * 1000);
   }
 
+  /** A part that is moving is heard from one place, or from several at once that share its loudness. */
+  setPartCopies(id: string, copies: { pos: Vec; gain: number }[] | null) {
+    const part = this.parts.get(id);
+    if (!part || (!copies && !part.copies)) return;
+    part.copies = copies;
+    this.placeVoices(part);
+  }
+
   private placeVoices(part: Part) {
     const { pos, width } = part.spec;
-    const dx = pos.x - this.pos.x, dz = pos.z - this.pos.z;
-    const len = Math.hypot(dx, dz) || 1;
+    const places = part.copies ?? [{ pos, gain: 1 }];
     part.voices.forEach((voice, i) => {
-      // Left and right sit side by side as seen from your seat.
       const side = part.voices.length > 1 ? (i === 0 ? -0.5 : 0.5) * width : 0;
-      const p = { x: pos.x + (-dz / len) * side, y: pos.y, z: pos.z + (dx / len) * side };
-      const d = dist(p, this.pos);
-      voice.spread.set(speakerGains(headward({ x: p.x - this.pos.x, y: p.y - this.pos.y, z: p.z - this.pos.z }, this.yaw)));
-      this.glide(voice.level.gain, distanceGain(d) * (part.spec.mix?.gain ?? 1));
-      this.glide(voice.air.frequency, airCutoff(d));
+      const seen = places.map((c) => {
+        const dx = c.pos.x - this.pos.x, dz = c.pos.z - this.pos.z;
+        const len = Math.hypot(dx, dz) || 1;
+        const p = { x: c.pos.x + (-dz / len) * side, y: c.pos.y, z: c.pos.z + (dx / len) * side };
+        const d = dist(p, this.pos);
+        return { p, d, r: c.gain * distanceGain(d) };
+      });
+      const total = Math.sqrt(seen.reduce((sum, c) => sum + c.r * c.r, 0)) || 1e-6;
+      if (seen.length === 1) {
+        const c = seen[0];
+        voice.spread.set(speakerGains(headward({ x: c.p.x - this.pos.x, y: c.p.y - this.pos.y, z: c.p.z - this.pos.z }, this.yaw)));
+        this.glide(voice.level.gain, c.r * (part.spec.mix?.gain ?? 1));
+        this.glide(voice.air.frequency, airCutoff(c.d));
+        return;
+      }
+      // Several places: each lane gets the power from every place that reaches it.
+      const lanes = new Map<number, number>();
+      let far = 0;
+      for (const c of seen) {
+        const w = (c.r * c.r) / (total * total);
+        far += w * c.d;
+        for (const [lane, share] of speakerGains(headward({ x: c.p.x - this.pos.x, y: c.p.y - this.pos.y, z: c.p.z - this.pos.z }, this.yaw))) lanes.set(lane, (lanes.get(lane) ?? 0) + w * share * share);
+      }
+      voice.spread.set([...lanes].map(([lane, power]) => [lane, Math.sqrt(power)] as [number, number]));
+      this.glide(voice.level.gain, total * (part.spec.mix?.gain ?? 1));
+      this.glide(voice.air.frequency, airCutoff(far));
     });
   }
 
