@@ -29,12 +29,22 @@ final class PageFiles: NSObject, WKURLSchemeHandler {
 }
 
 /// Which way your head is turned, from the motion sensors in AirPods.
+/// It also keeps a short report of what is going on, because when head tracking does not start the reason is
+/// almost always one of a few things outside the app, and the person needs to be told which.
 final class Head: NSObject, CMHeadphoneMotionManagerDelegate {
     private let motion = CMHeadphoneMotionManager()
     private var front: Double?
     private var last = 0.0
     private var wanted = false
+    private var shown = "waiting"
+    private var samples = 0
+    private var lastSample = Date.distantPast
+    private var connection = "unknown"
+    private var problem = ""
+    private var watch: Timer?
     var tell: (String, Double) -> Void = { _, _ in }
+    /// The report, sent about once a second while head tracking is wanted.
+    var report: ([String: Any]) -> Void = { _ in }
 
     override init() {
         super.init()
@@ -46,53 +56,117 @@ final class Head: NSObject, CMHeadphoneMotionManagerDelegate {
         return status == .denied || status == .restricted
     }
 
+    private var permission: String {
+        switch CMHeadphoneMotionManager.authorizationStatus() {
+        case .authorized: return "allowed"
+        case .denied: return "denied"
+        case .restricted: return "restricted"
+        case .notDetermined: return "not asked"
+        @unknown default: return "unknown"
+        }
+    }
+
     func start() {
-        if refused { return tell("denied", 0) }
+        if refused {
+            wanted = false
+            tell("denied", 0)
+            send()
+            return
+        }
         wanted = true
         front = nil
+        samples = 0
+        problem = ""
+        lastSample = .distantPast
+        shown = "waiting"
         tell("waiting", 0)
+        // Connection news arrives on its own once this is on, even before any head data does.
+        motion.startConnectionStatusUpdates()
         listen()
+        watch?.invalidate()
+        watch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+        send()
     }
 
     private func listen() {
-        motion.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
+        motion.startDeviceMotionUpdates(to: .main) { [weak self] data, error in
             guard let self, self.wanted else { return }
+            if let error = error as NSError? {
+                self.problem = "\(error.domain) \(error.code): \(error.localizedDescription)"
+            }
             guard let data else {
                 if self.refused {
                     self.stop()
                     self.tell("denied", 0)
+                    self.send()
                 }
                 return
             }
+            self.samples += 1
+            self.lastSample = Date()
             self.last = data.attitude.yaw
             let zero = self.front ?? self.last
             self.front = zero
             // Turning to your left makes the sensor's angle grow. Room counts turning right as positive.
             let turned = self.last - zero
+            self.shown = "on"
             self.tell("on", -atan2(sin(turned), cos(turned)))
         }
     }
 
+    /// Once a second: if the head data has gone quiet, say so, and send the report.
+    private func tick() {
+        guard wanted else { return }
+        if refused {
+            stop()
+            tell("denied", 0)
+        } else if shown == "on", Date().timeIntervalSince(lastSample) > 2 {
+            shown = "waiting"
+            front = nil
+            tell("waiting", 0)
+        }
+        send()
+    }
+
+    private func send() {
+        report([
+            "permission": permission,
+            "available": motion.isDeviceMotionAvailable,
+            "connected": connection,
+            "samples": samples,
+            "live": Date().timeIntervalSince(lastSample) < 2,
+            "problem": problem,
+        ])
+    }
+
     func stop() {
         wanted = false
+        watch?.invalidate()
+        watch = nil
         motion.stopDeviceMotionUpdates()
+        motion.stopConnectionStatusUpdates()
     }
 
     func recentre() { front = last }
 
     func headphoneMotionManagerDidConnect(_ manager: CMHeadphoneMotionManager) {
         DispatchQueue.main.async {
+            self.connection = "yes"
             guard self.wanted else { return }
             self.motion.stopDeviceMotionUpdates()
             self.listen()
+            self.send()
         }
     }
 
     func headphoneMotionManagerDidDisconnect(_ manager: CMHeadphoneMotionManager) {
         DispatchQueue.main.async {
+            self.connection = "no"
             guard self.wanted else { return }
             self.front = nil
+            self.shown = "waiting"
             self.tell("waiting", 0)
+            self.send()
         }
     }
 }
@@ -151,6 +225,10 @@ final class Room: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
             guard yaw.isFinite else { return }
             self?.web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('room-head',{detail:{state:'\(state)',yaw:\(yaw)}}))", completionHandler: nil)
         }
+        head.report = { [weak self] info in
+            guard let data = try? JSONSerialization.data(withJSONObject: info), let text = String(data: data, encoding: .utf8) else { return }
+            self?.web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('room-air',{detail:\(text)}))", completionHandler: nil)
+        }
         web.load(URLRequest(url: pageURL))
     }
 
@@ -165,6 +243,9 @@ final class Room: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         case "headStart": head.start()
         case "headStop": head.stop()
         case "front": head.recentre()
+        case "motionSettings":
+            // Opens System Settings at Privacy & Security, Motion & Fitness, where Room has to be switched on.
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Motion") { NSWorkspace.shared.open(url) }
         case "coeCheck": return (await askCoe("me", sound: nil), nil)
         case "coeHear":
             guard let text = body["audio"] as? String, let sound = Data(base64Encoded: text), sound.count <= 3_200_000
@@ -217,14 +298,15 @@ final class Room: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         print("SOUND \(sound as? String ?? "null")")
         let link = try await script("""
             const mac = window.webkit.messageHandlers.room;
-            const states = [];
+            const states = [], reports = [];
             window.addEventListener('room-head', (e) => states.push(e.detail.state));
+            window.addEventListener('room-air', (e) => reports.push(e.detail));
             const me = await mac.postMessage({ do: 'coeCheck' });
             const hear = await mac.postMessage({ do: 'coeHear', audio: btoa('RIFF0000WAVE') });
             await mac.postMessage({ do: 'headStart' });
             await new Promise((done) => setTimeout(done, 3000));
             await mac.postMessage({ do: 'headStop' });
-            return JSON.stringify({ page: location.href, me, hear, states });
+            return JSON.stringify({ page: location.href, me, hear, states, last: reports[reports.length - 1] ?? null });
             """)
         print("LINK \(link as? String ?? "null")")
         // Then the screen itself, with the test tune open.

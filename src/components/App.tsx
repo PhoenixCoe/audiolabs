@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import RoomView from './RoomView';
 import CoeBox from './CoeBox';
 import { Engine } from '../lib/engine';
@@ -10,7 +10,7 @@ import { followHead } from '../lib/headtrack';
 import { SEATS, place } from '../lib/layout';
 import { filesFromDrop, isAudio, loadDemo, loadFiles } from '../lib/load';
 import { mixFor } from '../lib/priority';
-import { macBridge, type AirState, type Bridge } from '../lib/mac';
+import { macBridge, webCoe, type AirInfo, type AirState, type Bridge } from '../lib/mac';
 import type { PartData, Role, Seat, Vec } from '../lib/types';
 
 const HEAD_TRACKING = process.env.NEXT_PUBLIC_HEAD_TRACKING !== '0';
@@ -45,9 +45,15 @@ export default function App() {
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
   const [over, setOver] = useState(false);
   const [bridge, setBridge] = useState<Bridge | null>(null);
+  // Known once the page has looked for the Mac app, so Coe is never asked the wrong way first.
+  const [looked, setLooked] = useState(false);
   const [air, setAir] = useState<AirState>('off');
   const [airYaw, setAirYaw] = useState(0);
   const airWanted = useRef(false);
+  const [airInfo, setAirInfo] = useState<AirInfo | null>(null);
+  // Coe is asked through the Mac app when there is one, and straight from the page otherwise.
+  const coe = useMemo(() => bridge ?? webCoe(), [bridge]);
+  const [airSince, setAirSince] = useState(0);
 
   const audio = useRef<{ ctx: AudioContext; engine: Engine } | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -118,6 +124,7 @@ export default function App() {
   // In the Mac app, AirPods say which way your head is turned.
   useEffect(() => {
     const found = macBridge();
+    setLooked(true);
     if (!found) return;
     setBridge(found);
     const news = (e: Event) => {
@@ -127,9 +134,19 @@ export default function App() {
       if (state === 'on') setAirYaw(Math.round((turned * 180) / Math.PI));
       if (state === 'denied') airWanted.current = false;
     };
+    const report = (e: Event) => setAirInfo((e as CustomEvent<AirInfo>).detail);
     window.addEventListener('room-head', news);
-    return () => window.removeEventListener('room-head', news);
+    window.addEventListener('room-air', report);
+    return () => { window.removeEventListener('room-head', news); window.removeEventListener('room-air', report); };
   }, []);
+
+  // How long head tracking has been waiting, so the checklist only shows when it is taking too long.
+  useEffect(() => {
+    if (air !== 'waiting') { setAirSince(0); return; }
+    const began = Date.now();
+    const tick = setInterval(() => setAirSince(Math.round((Date.now() - began) / 1000)), 1000);
+    return () => clearInterval(tick);
+  }, [air]);
 
   const following = air === 'waiting' || air === 'on';
   const switchAir = () => {
@@ -137,7 +154,17 @@ export default function App() {
     airWanted.current = !following;
     setAir(following ? 'off' : 'waiting');
     setAirYaw(0);
+    setAirInfo(null);
     void bridge.postMessage({ do: following ? 'headStop' : 'headStart' });
+  };
+
+  const retryAir = () => {
+    if (!bridge) return;
+    airWanted.current = true;
+    setAir('waiting');
+    setAirYaw(0);
+    setAirInfo(null);
+    void bridge.postMessage({ do: 'headStop' }).then(() => bridge.postMessage({ do: 'headStart' }));
   };
 
   // Read through a ref, because Coe answers long after the button was pressed, sometimes after another song is open.
@@ -385,9 +412,9 @@ export default function App() {
                     <button type="button" className="swt-b" role="switch" aria-checked={following} aria-labelledby="air" onClick={switchAir}><i /></button>
                   </div>
                 )}
-                {air === 'waiting' && <p className="hint plain">Wear them and pick them for sound. No app should be using their microphone.</p>}
+                {air === 'waiting' && airSince < 5 && <p className="hint plain">Looking for your AirPods.</p>}
+                {(air === 'denied' || (air === 'waiting' && airSince >= 5)) && <AirCheck info={airInfo} denied={air === 'denied'} bridge={bridge} onRetry={retryAir} />}
                 {air === 'on' && <button type="button" className="btn small" onClick={() => void bridge?.postMessage({ do: 'front' })}>This is front</button>}
-                {air === 'denied' && <p className="hint plain">Allow Room under Privacy &amp; Security, Motion &amp; Fitness.</p>}
                 {HEAD_TRACKING && !bridge && (
                   <div className="swt">
                     <span><span className="swt-l" id="cam">Follow my head</span><span className="swt-h">Uses your camera</span></span>
@@ -398,10 +425,40 @@ export default function App() {
               </div>
             </section>
 
-            {bridge && <CoeBox bridge={bridge} parts={parts} onNamed={named} />}
+            {looked && <CoeBox bridge={coe} parts={parts} onNamed={named} />}
           </aside>
         )}
       </main>
+    </div>
+  );
+}
+
+/** What is in the way of head tracking, row by row, with the one thing to do about it. */
+function AirCheck({ info, denied, bridge, onRetry }: { info: AirInfo | null; denied: boolean; bridge: Bridge | null; onRetry: () => void }) {
+  const blocked = denied || info?.permission === 'denied' || info?.permission === 'restricted';
+  const rows: [string, string, 'good' | 'bad' | 'wait'][] = [
+    ['Room may use Motion & Fitness', blocked ? 'No' : info?.permission === 'allowed' ? 'Yes' : 'Not asked yet', blocked ? 'bad' : info?.permission === 'allowed' ? 'good' : 'wait'],
+    ['AirPods connected to this Mac', info?.connected === 'yes' ? 'Yes' : info?.connected === 'no' ? 'No' : 'Not known', info?.connected === 'yes' ? 'good' : info?.connected === 'no' ? 'bad' : 'wait'],
+    ['Head data arriving', info?.live ? 'Yes' : 'Not yet', info?.live ? 'good' : 'wait'],
+  ];
+  const next = blocked
+    ? 'Switch Room on in Motion & Fitness, then turn Follow my AirPods off and on.'
+    : info?.permission === 'not asked'
+      ? 'The Mac should be asking. If no question came up, open Motion & Fitness and switch Room on.'
+      : info?.connected === 'no'
+        ? 'Put the AirPods in your ears and choose them under Sound in the menu bar.'
+        : 'Only AirPods Pro, 3, 4 and Max can do this. They must be in your ears, chosen for sound, and not used as a microphone by another app.';
+  return (
+    <div className="aircheck" role="status">
+      <ul>
+        {rows.map(([name, value, kind]) => <li key={name}><span>{name}</span><b className={kind}>{value}</b></li>)}
+      </ul>
+      <p className="hint plain">{next}</p>
+      {info?.problem && <p className="hint plain small-print">The Mac said: {info.problem}</p>}
+      <div className="row">
+        {(blocked || info?.permission === 'not asked') && <button type="button" className="btn small" onClick={() => void bridge?.postMessage({ do: 'motionSettings' })}>Open Motion &amp; Fitness</button>}
+        <button type="button" className="btn small" onClick={onRetry}>Try again</button>
+      </div>
     </div>
   );
 }

@@ -9,10 +9,63 @@ export const macBridge = (): Bridge | null =>
 
 export type AirState = 'off' | 'waiting' | 'on' | 'denied';
 
+/** What the Mac app can tell about head tracking, once a second while it is switched on. */
+export interface AirInfo {
+  /** Whether Room may use Motion & Fitness. */
+  permission: 'allowed' | 'denied' | 'restricted' | 'not asked' | 'unknown';
+  /** Whether the Mac says headphones that can report motion are there. */
+  available: boolean;
+  connected: 'yes' | 'no' | 'unknown';
+  samples: number;
+  /** Head data came in during the last two seconds. */
+  live: boolean;
+  /** The last thing the Mac complained about, in its own words. */
+  problem: string;
+}
+
 /** What Coe's server said. Status 0 means it was not reached. */
 export interface CoeReply { status: number; body?: Record<string, unknown> | null }
 
 const RATE = 16000;
+
+/** Coe's website says where its server is, so the address never has to be built into Room. */
+const COE_CONFIG = 'https://coe.pmcstudios.uk/coe-config.json';
+
+/**
+ * Coe from a web page, for where there is no Mac app to ask for us. The browser adds the page's own address as
+ * the sender, and Coe only answers addresses its owner has allowed. Same two questions as the app asks.
+ */
+export function webCoe(): Bridge {
+  let server: Promise<string | null> | null = null;
+  const where = () => {
+    server ??= fetch(COE_CONFIG)
+      .then((r) => r.json())
+      .then((j: { server?: unknown }) => (typeof j.server === 'string' && j.server.startsWith('https://') ? j.server.replace(/\/$/, '') : null))
+      .catch(() => null)
+      .then((found) => { if (!found) server = null; return found; });
+    return server;
+  };
+  const call = async (path: string, init?: RequestInit): Promise<CoeReply> => {
+    const root = await where();
+    if (!root) return { status: 0 };
+    try {
+      const r = await fetch(`${root}/${path}`, init);
+      let body: CoeReply['body'] = null;
+      try { body = await r.json(); } catch { /* no body */ }
+      return { status: r.status, body };
+    } catch { return { status: 0 }; }
+  };
+  return {
+    postMessage: async (m) => {
+      if (m.do === 'coeCheck') return call('me');
+      if (m.do === 'coeHear') {
+        const sound = Uint8Array.from(atob(String(m.audio)), (c) => c.charCodeAt(0));
+        return call('hear', { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: sound });
+      }
+      return null;
+    },
+  };
+}
 
 /** The loudest half minute of a part as a small mono WAV, which is what Coe listens to. */
 export function excerpt(part: PartData, seconds = 30): Uint8Array {
