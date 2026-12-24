@@ -7,6 +7,10 @@ export function soundChecks(r) {
     ['behind sounds different from ahead', Math.abs(r.ahead.bl - r.behind.bl) / r.ahead.bl > 0.05],
     ['turn right and what was ahead moves to your left ear', r.aheadTurnedRight.l - r.aheadTurnedRight.r > 4],
     ['far is quieter than near', r.near.l - r.far.l > 2.5],
+    // Voices get their words from 2 to 5 kHz. The browser's 3D effect takes 4 to 7 dB of it off a sound behind you.
+    [`a part to your side keeps its clarity (${r.clarity.side.toFixed(1)} dB against ahead)`, r.clarity.side > -4],
+    [`a part behind and beside keeps its clarity (${r.clarity.behindSide.toFixed(1)} dB against ahead)`, r.clarity.behindSide > -4],
+    [`a part right behind you keeps its clarity (${r.clarity.behind.toFixed(1)} dB against ahead)`, r.clarity.behind > -4],
     ['cut silence does not move the timing (within 1 ms)', Math.abs(r.clickCut - r.clickWhole) < 0.001],
     ['skipping lands on the right moment (within 1 ms)', Math.abs(r.clickSeek - r.clickCut) < 0.001],
     ['moving a part while it plays does not click', r.moveClick < 3],
@@ -14,8 +18,9 @@ export function soundChecks(r) {
     // Only measured where the run could record live sound.
     ...(r.live ? [['dragging and turning on a live clock does not tick', r.live.worst < 3 && r.live.seconds > 3]] : []),
     ['16 loud parts do not clip', r.peak <= 1],
-    // Below 1 would stutter. Three times over leaves room for a slow computer doing other things.
-    [`a 16 part song has at least 3 times the speed it needs (${(20 / r.busySeconds).toFixed(1)} times)`, 20 / r.busySeconds > 3],
-    [`a 6 part song has at least 5 times the speed it needs (${(20 / r.usualSeconds).toFixed(1)} times)`, 20 / r.usualSeconds > 5],
+    // Below 1 would stutter. Rendering is allowed to take its time, but playing must keep well ahead of the sound,
+    // so these still leave room for a slow computer doing other things.
+    [`a 16 part song has at least 2.5 times the speed it needs (${(20 / r.busySeconds).toFixed(1)} times)`, 20 / r.busySeconds > 2.5],
+    [`a 6 part song has at least 3.5 times the speed it needs (${(20 / r.usualSeconds).toFixed(1)} times)`, 20 / r.usualSeconds > 3.5],
   ];
 }

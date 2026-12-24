@@ -1,0 +1,26 @@
+// Measures how bright a noise burst stays from every direction through the real engine. Run from the repo root.
+import { build } from 'esbuild';
+import { createRequire } from 'node:module';
+import { readFile, writeFile } from 'node:fs/promises';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const out = process.argv[2] || 'dist/direction-before.json';
+await build({ entryPoints: ['tests/direction.ts'], bundle: true, format: 'iife', outfile: 'dist/direction.js' });
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.route('http://localhost/', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+await page.goto('http://localhost/');
+await page.addScriptTag({ content: await readFile('dist/direction.js', 'utf8') });
+const step = Number(process.argv[3] || 3.75);
+const bearings = Array.from({ length: Math.round((process.argv[3] ? 180 : 360) / step) + (process.argv[3] ? 1 : 0) }, (_, i) => i * step);
+const table = await page.evaluate((b) => window.byDirection(b), bearings);
+const up = await page.evaluate(() => window.byDirection([0, 90, 180], 45));
+const down = await page.evaluate(() => window.byDirection([0, 90, 180], -45));
+const top = await page.evaluate(() => window.byDirection([0], 90));
+const bottom = await page.evaluate(() => window.byDirection([0], -90));
+const bands = await page.evaluate(() => window.BANDS);
+await browser.close();
+await writeFile(out, JSON.stringify({ bands, table, up, down, top, bottom }));
+const label = bands.slice(0, -1).map((lo) => (lo >= 1000 ? (lo / 1000) + 'k' : lo)).join(' ');
+console.log('bands ' + label);
+for (const b of [0, 3.75, 7.5, 30, 60, 90, 120, 150, 180, 270]) console.log(String(b).padStart(6), table[b].map((v) => v.toFixed(0).padStart(3)).join(' '));
+for (const [name, t] of [['up45', up], ['down45', down]]) for (const b of Object.keys(t)) console.log(name, b, t[b].map((v) => v.toFixed(0).padStart(3)).join(' '));

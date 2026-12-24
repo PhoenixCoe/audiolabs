@@ -40,10 +40,11 @@ export function images(p: Vec): Image[] {
 
 /**
  * Nothing gets a 3D voice of its own. Everything is faded between fixed directions around your head: a ring of
- * 24 (every 15 degrees), one above and one below. The directions never move, so moving a part or turning your
+ * 48 (every 7.5 degrees), one above and one below. The directions never move, so moving a part or turning your
  * head only changes volumes, which cannot click, and the cost stays the same however many parts there are.
+ * They are close enough that neighbours sound alike, so a sound between two keeps its colour and its bass.
  */
-export const RING = 24;
+export const RING = 48;
 export const SPEAKERS: Vec[] = [
   ...Array.from({ length: RING }, (_, i) => {
     const a = (i * 2 * Math.PI) / RING;
@@ -53,7 +54,15 @@ export const SPEAKERS: Vec[] = [
   { x: 0, y: -1, z: 0 },
 ];
 
-/** Which three directions carry a sound coming from `v` (seen from your head), and how much of it each gets. */
+/**
+ * Which three directions carry a sound coming from `v` (seen from your head), and how much of it each gets.
+ * Two neighbours on the ring carry the same sound a hair apart, so they add up like one source and their shares
+ * add to the ring's share. The crossfade between them is steep and only happens close to halfway, so a sound
+ * rests on one direction nearly everywhere and spends little time on both, where their slightly different
+ * arrival times thin out the top end. Above or below the ring the sound is shared by loudness, since those
+ * directions are far apart and do not add up like one.
+ */
+const BLEND = 0.35;
 export function speakerGains(v: Vec): [number, number][] {
   const len = Math.hypot(v.x, v.y, v.z) || 1;
   const el = Math.asin(clamp(v.y / len, -1, 1));
@@ -62,10 +71,12 @@ export function speakerGains(v: Vec): [number, number][] {
   const step = az / ((Math.PI * 2) / RING);
   const i = Math.floor(step) % RING;
   const f = step - Math.floor(step);
+  const x = clamp((f - 0.5) / BLEND + 0.5, 0, 1);
+  const s = x * x * (3 - 2 * x);
   const flat = Math.cos(el);
   return [
-    [i, Math.cos((f * Math.PI) / 2) * flat],
-    [(i + 1) % RING, Math.sin((f * Math.PI) / 2) * flat],
+    [i, (1 - s) * flat],
+    [(i + 1) % RING, s * flat],
     [el >= 0 ? RING : RING + 1, Math.abs(Math.sin(el))],
   ];
 }

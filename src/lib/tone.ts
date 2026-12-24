@@ -1,0 +1,63 @@
+/**
+ * Tone correction for each of the fixed directions: gains in decibels for two filters (a wide bump at 3.2 kHz
+ * and a shelf from 10 kHz), measured through the browser's own 3D effect so that a sound off to the side or
+ * behind keeps the clarity it has straight ahead. Made by tools/measure-direction.mjs and tools/fit-tone.py.
+ */
+export const TONE_FILTERS: { type: 'peaking' | 'highshelf'; hz: number; q: number }[] = [
+  { type: 'peaking', hz: 3200, q: 0.6 },
+  { type: 'highshelf', hz: 10000, q: 1 },
+];
+
+/** One row per direction: the 48 on the ring, then the one above and the one below. */
+export const TONE: number[][] = [
+  [0.0, -0.5],
+  [0.0, -0.5],
+  [0.0, -1.0],
+  [0.0, -0.5],
+  [-0.5, 0.5],
+  [-0.5, 1.0],
+  [-0.5, 1.5],
+  [-0.5, 2.0],
+  [-0.5, 2.0],
+  [-0.5, 2.0],
+  [0.0, 1.5],
+  [0.5, 1.0],
+  [1.0, 0.5],
+  [1.5, 0.5],
+  [2.0, 0.5],
+  [2.5, 1.5],
+  [3.0, 2.0],
+  [3.5, 2.5],
+  [3.5, 2.5],
+  [3.5, 3.0],
+  [3.5, 3.0],
+  [3.5, 3.5],
+  [3.0, 4.0],
+  [3.0, 4.0],
+  [3.0, 4.0],
+  [3.0, 4.0],
+  [3.0, 4.0],
+  [3.5, 3.5],
+  [3.5, 3.0],
+  [3.5, 3.0],
+  [3.5, 2.5],
+  [3.5, 2.5],
+  [3.0, 2.0],
+  [2.5, 1.5],
+  [2.0, 0.5],
+  [1.5, 0.5],
+  [1.0, 0.5],
+  [0.5, 1.0],
+  [0.0, 1.5],
+  [-0.5, 2.0],
+  [-0.5, 2.0],
+  [-0.5, 2.0],
+  [-0.5, 1.5],
+  [-0.5, 1.0],
+  [-0.5, 0.5],
+  [0.0, -0.5],
+  [0.0, -1.0],
+  [0.0, -0.5],
+  [1.5, 4.5],
+  [2.5, 0.5],
+];

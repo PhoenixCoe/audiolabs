@@ -2,6 +2,7 @@ import { Engine, type EnginePart } from '../src/lib/engine';
 import { prepare } from '../src/lib/analyse';
 import { SEATS } from '../src/lib/layout';
 import type { Vec } from '../src/lib/types';
+import { bandPower } from './spectrum';
 
 const RATE = 48000;
 
@@ -52,6 +53,16 @@ async function measure() {
   res.aheadTurnedRight = await one(at(0, -2.5), 90);
   res.near = await one(at(0, -1.2));
   res.far = await one(at(0, -5.5));
+
+  // Clarity: how much of the 2 to 5 kHz range, where voices get their words, a part keeps from each direction.
+  const clarity = async (pos: Vec) => {
+    const [l, r] = await render([{ pos, data: noise(2.5) }], { seconds: 3 });
+    const [a] = bandPower(l, RATE, [2000, 5000]), [b] = bandPower(r, RATE, [2000, 5000]);
+    return 10 * Math.log10(a + b);
+  };
+  const front = await clarity(at(0, -2.5));
+  const around = (deg: number) => clarity(at(Math.sin((deg * Math.PI) / 180) * 2.5, -Math.cos((deg * Math.PI) / 180) * 2.5));
+  res.clarity = { side: (await around(90)) - front, behindSide: (await around(135)) - front, behind: (await around(180)) - front };
 
   // Timing: a click two seconds in must come out at the same moment whether or not silence was cut before it.
   const click = (leadingSound: boolean) => {

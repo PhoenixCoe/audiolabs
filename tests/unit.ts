@@ -39,8 +39,8 @@ test('echo directions keep the same loudness all the way round', () => {
   for (let a = 0; a < 360; a += 7) for (let el = -80; el <= 80; el += 20) {
     const r = (a * Math.PI) / 180, e = (el * Math.PI) / 180;
     const shares = speakerGains({ x: Math.sin(r) * Math.cos(e), y: Math.sin(e), z: -Math.cos(r) * Math.cos(e) });
-    const power = shares.reduce((s, [, g]) => s + g * g, 0);
-    assert.ok(Math.abs(power - 1) < 1e-6, `${a} ${el} ${power}`);
+    const ring = shares[0][1] + shares[1][1], up = shares[2][1];
+    assert.ok(Math.abs(ring * ring + up * up - 1) < 1e-6, `${a} ${el} ${ring} ${up}`);
     shares.forEach(([i]) => assert.ok(i >= 0 && i < SPEAKERS.length));
   }
 });

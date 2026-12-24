@@ -1,6 +1,7 @@
 import type { Clip, Vec } from './types';
 import { singing, type Mix } from './priority';
 import { ENVELOPE_RATE } from './analyse';
+import { TONE, TONE_FILTERS } from './tone';
 import { SPEAKERS, SPEED_OF_SOUND, airCutoff, dist, distanceGain, headward, images, speakerGains } from './acoustics';
 
 export interface EnginePart {
@@ -97,7 +98,7 @@ export class Engine {
   readonly ctx: BaseAudioContext;
   private master: GainNode;
   private roomSend: GainNode;
-  private speakers: PannerNode[];
+  private speakers: AudioNode[];
   private parts = new Map<string, Part>();
   private lead: Float32Array | null = null;
   private pos: Vec = { x: 0, y: 1.6, z: 0 };
@@ -149,7 +150,8 @@ export class Engine {
     clarity.connect(this.master);
 
     // The fixed directions. The browser's listener is left alone: turning your head is done in our own sums.
-    this.speakers = SPEAKERS.map((d) => {
+    // Each has its own small tone correction in front of it, so a sound off to the side or behind keeps its clarity.
+    this.speakers = SPEAKERS.map((d, index) => {
       const p = ctx.createPanner();
       p.panningModel = 'HRTF';
       p.distanceModel = 'inverse';
@@ -160,7 +162,18 @@ export class Engine {
         p.positionZ.value = d.z * 2;
       } else p.setPosition(d.x * 2, d.y * 2, d.z * 2);
       p.connect(warmth);
-      return p;
+      const tone = TONE_FILTERS.flatMap((f, k) => {
+        const gain = TONE[index]?.[k] ?? 0;
+        if (Math.abs(gain) < 0.4) return [];
+        const b = ctx.createBiquadFilter();
+        b.type = f.type;
+        b.frequency.value = f.hz;
+        b.Q.value = f.q;
+        b.gain.value = gain;
+        return [b];
+      });
+      tone.forEach((b, k) => b.connect(tone[k + 1] ?? p));
+      return tone[0] ?? p;
     });
   }
 
